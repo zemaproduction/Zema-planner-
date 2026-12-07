@@ -4436,19 +4436,24 @@ function clSel(){
 ${!done&&guide(s)?`<div class="lbl" style="margin-bottom:8px">How to choose</div><p class="ntx" style="margin:0 0 18px;font-size:15px">${esc(guide(s))}</p>`:''}
 ${safeU(s.gallery_url)?`<a class="btn ${done?'':'fill'}" style="width:100%" href="${esc(safeU(s.gallery_url))}" target="_blank" rel="noopener">Open the gallery</a>`:''}${pwLine('Gallery password',s.gallery_password)}
 ${done?(s.client_note?`<p class="ntx" style="font-size:14px"><span class="lbl" style="display:block;margin-bottom:4px">Your note</span>${esc(s.client_note)}</p>`:''):`<div class="f" style="margin-top:18px"><span class="l">Anything to tell us about your choices (optional)</span><textarea id="csn" rows="2" maxlength="600" placeholder="e.g. Please use photo 143 for the cover."></textarea></div><button class="btn pri" style="width:100%" data-a="cSelDone">I’ve finished choosing</button>`}</section>`}
-/* ---- Post-production page: every event being edited, in one place ---- */
+/* ---- Post-production page: simple totals of photos and videos still to edit, then one short card per event ---- */
+const needPh=w=>{const v=String(w.services||'');return !v||/photo/i.test(v)||!/video|film/i.test(v)};
+const needVi=w=>{const v=String(w.services||'');return !v||/video|film/i.test(v)};
 function postView(){
-  const sOf=id=>sels.find(x=>x.wedding_id===id),list=weds.filter(w=>stg(w)==='post'||selState(sOf(w.id))==='wait').sort((a,b)=>String(a.wedding_date||'').localeCompare(String(b.wedding_date||'')));
-  const bar=(l,v,ok,dl)=>`<div class="pg"><div class="row2"><span class="lbl">${l}</span><span>${ok?'✓ '+dl:(v||0)+'%'}</span></div><div class="bar" style="margin:10px 0 0"><i style="width:${ok?100:(v||0)}%"></i></div></div>`;
+  const sOf=id=>sels.find(x=>x.wedding_id===id);
+  const all=weds.filter(w=>etype(w)!==FREE&&(stg(w)==='post'||selState(sOf(w.id))==='wait')).sort((a,b)=>String(a.wedding_date||'').localeCompare(String(b.wedding_date||'')));
+  const ph=all.filter(w=>needPh(w)&&!w.photos_delivered),vi=all.filter(w=>needVi(w)&&!w.film_delivered),f=ui.pf;
+  const list=f==='photo'?ph:f==='video'?vi:all;
+  const tile=(n,l,k)=>`<button class="st ${f===k?'sel':''}" data-a="pflt" data-k="${k}"><b>${n}</b><span>${l}</span></button>`;
+  const ln=(l,v,ok)=>`<div style="margin-top:12px"><div class="row2" style="font-size:14px"><span>${l}</span><span style="color:${ok?'var(--ac)':'var(--tx)'}">${ok?'✓ Delivered':(v||0)+'%'}</span></div><div class="bar" style="margin:6px 0 0"><i style="width:${ok?100:(v||0)}%"></i></div></div>`;
   return`<div class="top2"><button class="btn" data-a="back">← All events</button></div>
-<div class="brand">ZEMA PRODUCTION</div><h1>Post-production</h1><div class="meta">${list.length} event${list.length==1?'':'s'} in progress</div>
-${list.length?list.map(w=>{const s=sOf(w.id),st=selState(s),d=delOf(dels.find(x=>x.wedding_id===w.id)),dd=daysTo(w.wedding_date),al=ALB[w.album_status]?w.album_status:'none';
-return`<h2 style="margin-bottom:4px">${esc(w.couple)}</h2><div class="sub" style="margin:0 0 14px">${esc(etype(w))} · ${fmtD(w.wedding_date)}${dd!==null&&dd<0?' · '+(-dd)+' day'+(dd==-1?'':'s')+' ago':''}${stg(w)==='post'?'':' · '+STG[stg(w)]}</div>
-<section class="card">${bar('Photo editing',w.photo_progress,w.photos_delivered,'Photos delivered')}${bar('Video editing',w.video_progress,w.film_delivered,'Film delivered')}
-<div class="pg"><div class="row2"><span class="lbl">Photo selection</span><span style="text-align:right;color:${st==='wait'&&s.deadline&&s.deadline<today()?'var(--bad)':'inherit'}">${esc(selTxt(s))}</span></div>${st==='wait'?`<div class="acts"><button data-a="selRemW" data-id="${w.id}">Remind on WhatsApp</button></div>`:''}</div>
-${al==='na'?'':`<div class="pg"><div class="row2"><span class="lbl">Album</span><span>${ALB[al]}</span></div></div>`}
-<div class="pg"><div class="row2"><span class="lbl">Cinema page</span><span>${!(d.films.length||d.galleries.length)?'Nothing added yet':d.published?'Published':'Added, not published'}</span></div></div>
-<div class="acts"><button data-a="openW" data-id="${w.id}">Open event</button><button data-a="postDel" data-id="${w.id}">Delivery tab</button></div></section>`}).join(''):'<p class="empty">Nothing in post-production. An event appears here when you set its status to Post-production, or while a client is choosing photos.</p>'}`}
+<div class="brand">ZEMA PRODUCTION</div><h1>Post-production</h1>
+<div class="stats" style="grid-template-columns:repeat(2,1fr);margin-top:18px">${tile(ph.length,'Photos to edit','photo')}${tile(vi.length,'Videos to edit','video')}</div>
+<p class="sub" style="margin:8px 4px 22px;font-size:13px">${all.length} event${all.length==1?'':'s'} in post-production${f?' · <button class="lnk" style="font-size:13px" data-a="pflt" data-k="">Show all</button>':' · tap a box to see only those'}</p>
+${list.length?list.map(w=>{const s=sOf(w.id),wait=selState(s)==='wait',dd=daysTo(w.wedding_date),late=wait&&s.deadline&&s.deadline<today();
+return`<section class="card" style="margin-bottom:12px"><button class="or" style="border-top:0;padding:0" data-a="openW" data-id="${w.id}"><span style="min-width:0"><span class="nm" style="display:block">${esc(w.couple)}</span><span class="sub">${esc(etype(w))} · ${fmtD(w.wedding_date)}${dd!==null&&dd<0?' · '+(-dd)+'d ago':''}</span></span><span style="color:var(--mu);font-size:18px">›</span></button>
+${needPh(w)&&f!=='video'?ln('Photos',w.photo_progress,w.photos_delivered):''}${needVi(w)&&f!=='photo'?ln('Video',w.video_progress,w.film_delivered):''}
+${wait?`<div class="row2" style="margin-top:14px;font-size:14px;align-items:center"><span style="color:${late?'var(--bad)':'var(--mu)'}">${late?'Photo choice overdue':'Waiting for client’s photo choice'}</span><button class="lnk" style="font-size:14px" data-a="selRemW" data-id="${w.id}">Remind</button></div>`:''}</section>`}).join(''):`<p class="empty">${f?'Nothing left to edit here.':'Nothing in post-production. An event appears here when you set its status to Post-production, or while a client is choosing photos.'}</p>`}`}
 /* ---- Read-only Day Mode link (?d=): everything for the day and the live timer, no money ---- */
 const dayLink=w=>location.origin+location.pathname+'?d='+w.day_token;
 async function loadDay(){
@@ -5676,6 +5681,7 @@ document.addEventListener('click',async e=>{
   else if((a==='impAll'||a==='impNone')&&impRows){impRows.forEach(x=>x.on=a==='impAll');openImp()}
   else if(a==='impOwed'&&impRows){impRows.forEach(x=>x.on=x.total-x.paid>0.009);openImp()}
   else if(a==='postV'&&!TOKEN){ui.view='post';render();scrollTo(0,0)}
+  else if(a==='pflt'){ui.pf=ui.pf===t.dataset.k?null:(t.dataset.k||null);render()}
   else if(a==='postDel'&&!TOKEN){await openWedding(id);ui.sec='del';render()}
   else if(a==='selEdit'&&!TOKEN)openSelForm();
   else if(a==='selSave'&&!TOKEN){const u=safeU($('#sgu').value);if(!u){$('#sgu').classList.add('err');return toast('Paste the full gallery link, starting with https://')}const o={gallery_url:u,gallery_password:$('#sgw').value.trim(),pick_count:Math.max(1,parseInt($('#sgn').value)||200),purpose:$('#sgp').value.trim(),deadline:$('#sgd').value||null,instructions:$('#sgi').value.trim()};closeM();if(await setSel(o)&&o.instructions&&o.instructions!==selGuide){selGuide=o.instructions;sb.from('app_content').upsert({key:'sel_guide',data:{text:selGuide},updated_at:new Date().toISOString()}).then(()=>{})}}
