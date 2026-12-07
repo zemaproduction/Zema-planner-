@@ -2639,8 +2639,8 @@ function postCard(){
   const w=wed,al=ALB[w.album_status]?w.album_status:'none';
   const line=(k,label,dk,dl)=>{const v=w[k+'_progress']||0;return`<div class="pg"><div class="row2" style="align-items:center"><span class="lbl">${label}</span><span class="pgc"><button data-a="prog" data-k="${k}" data-d="-10" aria-label="Less">−</button><b>${v}%</b><button data-a="prog" data-k="${k}" data-d="10" aria-label="More">+</button></span></div><div class="bar" style="margin:12px 0 0"><i style="width:${v}%"></i></div><button class="tab ${w[dk]?'on':''}" data-a="togW" data-k="${dk}">${w[dk]?'✓ ':''}${dl}</button></div>`};
   return`<h2>Post-production</h2><section class="card">
-${line('photo','Photo editing','photos_delivered','Photos delivered')}
-${line('video','Video editing','film_delivered','Film delivered')}
+${needPh(w)?line('photo','Photo editing','photos_delivered','Photos delivered'):''}
+${needVi(w)?line('video','Video editing','film_delivered','Film delivered'):''}
 <div class="pg"><div class="lbl">Album</div><div class="chipsel">${Object.entries(ALB).map(([k,v])=>`<button class="tab ${al===k?'on':''}" data-a="setAlbum" data-k="${k}">${v}</button>`).join('')}</div></div>
 <div class="pg"><div class="lbl">Client link</div><button class="tab ${w.share_progress?'on':''}" data-a="togW" data-k="share_progress">${w.share_progress?'✓ The couple can see this progress':'Hidden from the couple · tap to share'}</button></div></section>`}
 /* ---- Overview: where the job stands, one line per area, each opening its tab ---- */
@@ -4439,20 +4439,23 @@ ${done?(s.client_note?`<p class="ntx" style="font-size:14px"><span class="lbl" s
 /* ---- Post-production page: simple totals of photos and videos still to edit, then one short card per event ---- */
 const needPh=w=>{const v=String(w.services||'');return !v||/photo/i.test(v)||!/video|film/i.test(v)};
 const needVi=w=>{const v=String(w.services||'');return !v||/video|film/i.test(v)};
+const phDone=w=>!!w.photos_delivered||(w.photo_progress||0)>=100,viDone=w=>!!w.film_delivered||(w.video_progress||0)>=100;
+const svcK=w=>needPh(w)&&needVi(w)?'both':needVi(w)?'video':'photo';
 function postView(){
   const sOf=id=>sels.find(x=>x.wedding_id===id);
   const all=weds.filter(w=>etype(w)!==FREE&&(stg(w)==='post'||selState(sOf(w.id))==='wait')).sort((a,b)=>String(a.wedding_date||'').localeCompare(String(b.wedding_date||'')));
-  const ph=all.filter(w=>needPh(w)&&!w.photos_delivered),vi=all.filter(w=>needVi(w)&&!w.film_delivered),f=ui.pf;
+  const ph=all.filter(w=>needPh(w)&&!phDone(w)),vi=all.filter(w=>needVi(w)&&!viDone(w)),f=ui.pf;
   const list=f==='photo'?ph:f==='video'?vi:all;
   const tile=(n,l,k)=>`<button class="st ${f===k?'sel':''}" data-a="pflt" data-k="${k}"><b>${n}</b><span>${l}</span></button>`;
-  const ln=(l,v,ok)=>`<div style="margin-top:12px"><div class="row2" style="font-size:14px"><span>${l}</span><span style="color:${ok?'var(--ac)':'var(--tx)'}">${ok?'✓ Delivered':(v||0)+'%'}</span></div><div class="bar" style="margin:6px 0 0"><i style="width:${ok?100:(v||0)}%"></i></div></div>`;
+  const ln=(l,v,dl)=>{const ok=dl||(v||0)>=100;return`<div style="margin-top:12px"><div class="row2" style="font-size:14px"><span>${l}</span><span style="color:${ok?'var(--ac)':'var(--tx)'}">${dl?'✓ Delivered':ok?'✓ Edited':(v||0)+'%'}</span></div><div class="bar" style="margin:6px 0 0"><i style="width:${ok?100:(v||0)}%"></i></div></div>`};
+  const svc=w=>`<div style="display:flex;gap:6px;margin-top:14px;flex-wrap:wrap">${[['photo','Photo only'],['video','Video only'],['both','Photo + Video']].map(([k,l])=>`<button class="tab ${svcK(w)===k?'on':''}" style="font-size:12px;padding:6px 10px" data-a="postSvc" data-id="${w.id}" data-k="${k}">${l}</button>`).join('')}</div>`;
   return`<div class="top2"><button class="btn" data-a="back">← All events</button></div>
 <div class="brand">ZEMA PRODUCTION</div><h1>Post-production</h1>
 <div class="stats" style="grid-template-columns:repeat(2,1fr);margin-top:18px">${tile(ph.length,'Photos to edit','photo')}${tile(vi.length,'Videos to edit','video')}</div>
 <p class="sub" style="margin:8px 4px 22px;font-size:13px">${all.length} event${all.length==1?'':'s'} in post-production${f?' · <button class="lnk" style="font-size:13px" data-a="pflt" data-k="">Show all</button>':' · tap a box to see only those'}</p>
 ${list.length?list.map(w=>{const s=sOf(w.id),wait=selState(s)==='wait',dd=daysTo(w.wedding_date),late=wait&&s.deadline&&s.deadline<today();
 return`<section class="card" style="margin-bottom:12px"><button class="or" style="border-top:0;padding:0" data-a="openW" data-id="${w.id}"><span style="min-width:0"><span class="nm" style="display:block">${esc(w.couple)}</span><span class="sub">${esc(etype(w))} · ${fmtD(w.wedding_date)}${dd!==null&&dd<0?' · '+(-dd)+'d ago':''}</span></span><span style="color:var(--mu);font-size:18px">›</span></button>
-${needPh(w)&&f!=='video'?ln('Photos',w.photo_progress,w.photos_delivered):''}${needVi(w)&&f!=='photo'?ln('Video',w.video_progress,w.film_delivered):''}
+${svc(w)}${needPh(w)&&f!=='video'?ln('Photos',w.photo_progress,w.photos_delivered):''}${needVi(w)&&f!=='photo'?ln('Video',w.video_progress,w.film_delivered):''}
 ${wait?`<div class="row2" style="margin-top:14px;font-size:14px;align-items:center"><span style="color:${late?'var(--bad)':'var(--mu)'}">${late?'Photo choice overdue':'Waiting for client’s photo choice'}</span><button class="lnk" style="font-size:14px" data-a="selRemW" data-id="${w.id}">Remind</button></div>`:''}</section>`}).join(''):`<p class="empty">${f?'Nothing left to edit here.':'Nothing in post-production. An event appears here when you set its status to Post-production, or while a client is choosing photos.'}</p>`}`}
 /* ---- Read-only Day Mode link (?d=): everything for the day and the live timer, no money ---- */
 const dayLink=w=>location.origin+location.pathname+'?d='+w.day_token;
@@ -5681,6 +5684,7 @@ document.addEventListener('click',async e=>{
   else if((a==='impAll'||a==='impNone')&&impRows){impRows.forEach(x=>x.on=a==='impAll');openImp()}
   else if(a==='impOwed'&&impRows){impRows.forEach(x=>x.on=x.total-x.paid>0.009);openImp()}
   else if(a==='postV'&&!TOKEN){ui.view='post';render();scrollTo(0,0)}
+  else if(a==='postSvc'&&!TOKEN){const w=weds.find(x=>x.id===id);if(w){const v={photo:'Photo only',video:'Video only',both:'Photo + Video'}[t.dataset.k],old=w.services;w.services=v;render();const{error}=await sb.from('weddings').update({services:v}).eq('id',id);if(error){w.services=old;render();toast('Could not save: '+error.message)}}}
   else if(a==='pflt'){ui.pf=ui.pf===t.dataset.k?null:(t.dataset.k||null);render()}
   else if(a==='postDel'&&!TOKEN){await openWedding(id);ui.sec='del';render()}
   else if(a==='selEdit'&&!TOKEN)openSelForm();
