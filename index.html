@@ -2203,7 +2203,7 @@ function planRows(b,paid,date){
 const pTag=r=>r.kind==='pc'?' · '+r.pc+'%':r.kind==='fix'?' · fixed':' · the rest';
 const planHtml=(b,paid)=>planRows(b,paid).map(r=>`<div class="pg"><div class="row2"><span class="lbl">${r.label}${pTag(r)}</span><span>${gbp(r.amt)} · ${r.left<=0?'Paid':r.left<r.amt?gbp(r.left)+' left':'Due'}</span></div>${r.due&&r.left>0?`<div class="row2" style="margin-top:6px"><span${r.due<today()?' style="color:var(--bad)"':''}>${r.due<today()?'Overdue · was due ':'Due '}${fmtD(r.due)}</span><span></span></div>`:''}</div>`).join('');
 const wPaid=w=>sum(w.payments||[]);
-const wLeft=w=>wPrice(w)==null?0:Math.max(0,wPrice(w)-wPaid(w));
+const wLeft=w=>wPrice(w)==null?0:Math.max(0,r2(wPrice(w)-wPaid(w)));
 const recvIn=y=>weds.reduce((a,w)=>a+sum((w.payments||[]).filter(p=>String(p.paid_on||'').slice(0,4)===String(y))),0);
 const Y=()=>wed.pays;
 const pkPrice=n=>{const k=pk&&[...pk.wed,...pk.ev].find(x=>x.n===n),m=k&&String(k.p).replace(/,/g,'').match(/\d+(\.\d+)?/);return m?Number(m[0]):null};
