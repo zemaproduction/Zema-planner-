@@ -2327,7 +2327,7 @@ async function loadDash(view){
   const g0=!ui.went&&QS.get('go');ui.went=1;
   demoW=data.find(w=>w.is_demo)||null;
   weds=data.filter(w=>!w.is_demo);wed=null;ui.view=g0&&GOV[g0]?GOV[g0]:view||'dash';ui.day=false;if(g0==='owed')ui.flt='owed';if(g0==='pending')ui.flt='pending';render();
-  if(g0==='addenq')openEnqForm();else if(g0==='new')openWForm();
+  if(g0==='addenq')openEnqForm();else if(g0==='new')openWForm();else if(g0==='ai')setTimeout(()=>{try{aiView()}catch(_){}},300);
   else if(g0==='today'){const td=weds.filter(w=>w.wedding_date===today()||daysAll.some(d=>d.wedding_id===w.id&&d.day_date===today()));if(td.length===1){await openWedding(td[0].id);ui.day=true;render();scrollTo(0,0)}else if(td.length>1){ui.q=fmtD(today());render();toast('You have '+td.length+' events today. Pick one.')}else toast('No event in the planner for today.')}
 }
 const openWedding=(id,c)=>{ui.tmDay=null;ui.tmAuto=0;if(ui.view!=='wed')ui.from=ui.view;ui.cine=!!c;ui.play=null;ui.wid=id;ui.view='wed';ui.inv=false;ui.sec='overview';ui.tab='all';ui.day=false;scrollTo(0,0);return loadWedding(id).then(r=>{scrollTo(0,0);return r})};
@@ -2472,6 +2472,7 @@ function dashView(){
 <nav class="sec" style="margin-top:18px"><button class="on">Events</button><button data-a="enqV">Enquiries${enqs.filter(enqDue).length?' · '+enqs.filter(enqDue).length+' due':''}</button><button data-a="freeV">Freelance${frNew?' · '+frNew+' new':fr?' · '+fr:''}</button><button data-a="postV">Post-production${(n=>n?' · '+n:'')(weds.filter(w=>stg(w)==='post').length)}</button><button data-a="cineV">Cinema</button><button data-a="crewV">Crew</button><button data-a="year" data-k="${cy}">Progress</button></nav>
 <div style="height:20px"></div>
 ${todayBlock()}
+${aiDashBlock()}
 ${(x=>x.trim()?`<h2>Needs your attention</h2><div>${x}</div>`:'')(`${(d=>d.length?att('pay','Client payments due',d.length,d.map(({w,r})=>`<div class="g"><div class="bd"><div class="nm">${esc(w.couple)}</div><div class="sub">${r.label} · ${hideMoney?'£ ••••':gbp(r.left)} · <span${r.due<today()?' style="color:var(--bad)"':''}>${r.due<today()?'overdue since ':'due '}${fmtD(r.due)}</span></div><div class="acts"><button data-a="payRem" data-id="${w.id}" data-l="${esc(r.label)}" data-v="${r.left}" data-d="${r.due}">Remind on WhatsApp</button><button data-a="openW" data-id="${w.id}">Open</button></div></div></div>`).join('')):'')(payDues())}
 ${newMsgs.length?att('msg','Client notes',newMsgs.length,[...new Set(newMsgs.map(m=>m.wedding_id))].map(id=>{const w=weds.find(x=>x.id===id),l=newMsgs.filter(m=>m.wedding_id===id);return w?`<button class="or" data-a="msgOpen" data-id="${id}"><span class="nm">${esc(w.couple)}</span><span class="sub" style="max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l[l.length-1].body)}</span></button>`:''}).join('')):''}
 ${(d=>d.length?att('trav','Travel to sort',d.length,d.map(({w,x})=>`<button class="or" data-a="travOpen" data-id="${w.id}"><span class="nm">${esc(w.couple)}</span><span class="sub">${esc(travTxt(x.data))}${x.seen===false?' · updated by the client':''}</span></button>`).join('')):'')(travAll.map(x=>({x,w:weds.find(w=>w.id===x.wedding_id)})).filter(({x,w})=>w&&w.wedding_date&&w.wedding_date>=today()&&(!travOk(x.data)||x.seen===false)))}
@@ -3736,7 +3737,7 @@ function openMenu(){
 <div class="lbl" style="margin-bottom:8px">Packages and bookings</div>
 ${r('editPk','Edit packages','Prices and wording')}${r('webV','Website visitors','Who visits zemaproduction.com')}${r('mkt','Invitation marketing','Views, taps and enquiries from invitations')}${r('copyPW','Wedding packages link','Weddings only, with extra days')}${r('copyPE','Events packages link','Small events and hourly rate')}${r('copyP','All packages link','Everything on one page')}${r('copyBk','Copy booking form link','Opens at the form')}${r('copyEq','Copy enquiry form link','For your bio')}${r('shotV','Shot lists','Must-haves for each type of event')}${r('locV','Location ideas',locs.length?locs.filter(x=>x.active).length+' shown to clients':'Places you recommend')}
 <div class="lbl" style="margin:26px 0 8px">Settings</div>
-${r('themeV','Appearance',THEMES[themePref])}${r('pushV','Notifications','Alerts on this phone')}${r('aiV','AI assistant','Meta Muse: keys and activity')}${r('appV','iPhone app &amp; widget',STANDALONE?'Installed on this phone':'Install and Home Screen widget')}${r('revV','Reviews',revs.filter(x=>!x.approved).length?revs.filter(x=>!x.approved).length+' waiting':'For your website')}${r('cleanV','Clear unused photos','Free up storage space')}${r('backup','Download backup',(()=>{try{const d=localStorage.getItem('zemaLastBackup');return d?'Last saved '+fmtD(d):'Never saved'}catch(_){return''}})())}${r('demoV','Demo event',demoW?'Share with prospects':'Not created yet')}${r('goV','Quick links','For home screen icons')}${r('iconV','App icon','Your logo on the icons')}${r('calV','Phone calendar','Subscribe or reset')}${r('invSet','Invoice settings','Business and bank details')}${r('impV','Import invoices','Past invoices from Zoho')}${r('reloadV','Reload the app','Fetch the latest version')}
+${r('themeV','Appearance',THEMES[themePref])}${r('pushV','Notifications','Alerts on this phone')}${r('aiV','AI assistant','Meta Muse: keys, approvals and activity')}${r('appV','iPhone app &amp; widget',STANDALONE?'Installed on this phone':'Install and Home Screen widget')}${r('revV','Reviews',revs.filter(x=>!x.approved).length?revs.filter(x=>!x.approved).length+' waiting':'For your website')}${r('cleanV','Clear unused photos','Free up storage space')}${r('backup','Download backup',(()=>{try{const d=localStorage.getItem('zemaLastBackup');return d?'Last saved '+fmtD(d):'Never saved'}catch(_){return''}})())}${r('demoV','Demo event',demoW?'Share with prospects':'Not created yet')}${r('goV','Quick links','For home screen icons')}${r('iconV','App icon','Your logo on the icons')}${r('calV','Phone calendar','Subscribe or reset')}${r('invSet','Invoice settings','Business and bank details')}${r('impV','Import invoices','Past invoices from Zoho')}${r('reloadV','Reload the app','Fetch the latest version')}
 <div class="bt" style="margin-top:24px"><button class="dng" data-a="out">Sign out</button><button class="btn" data-a="close">Close</button></div></div></div>`;
 }
 /* ---- Enquiries and follow-ups ---- */
@@ -6818,11 +6819,13 @@ ${busy}`}
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-a="webV"]');if(!t||TOKEN||!user)return;e.stopPropagation();try{closeM()}catch(_){}const o=document.getElementById('ws-m');if(o)o.remove();webStats()},true);
 
 
-/* ---- AI assistant (Menu → AI assistant): keys for Meta Muse and other assistants, plus a log of everything they did.
-   Keys are made and cancelled by database functions; only a scrambled copy is stored, so a key is shown once. ---- */
+/* ---- AI assistant (Menu → AI assistant): keys for Meta Muse and other assistants, requests waiting for approval,
+   and a log of everything they did. Keys are made and cancelled by database functions; only a scrambled copy is
+   stored, so a key is shown once. Changes Muse asks for are applied only when you tap Approve. ---- */
 const AI_BASE='https://emhunzaxnzmqgueryczl.supabase.co/functions/v1/zema-ai';
 const AI_MCP=AI_BASE+'/mcp';
-const AI_TOOLS={list_upcoming_events:'Upcoming bookings',list_enquiries:'Enquiries',get_client:'Client details',get_payment_status:'Payments and balances',get_event_details:'Event details',get_event_progress:'Booking progress',business_summary:'Business summary',list_freelance:'Freelance'};
+const AI_TOOLS={list_upcoming_events:'Upcoming bookings',list_enquiries:'Enquiries',get_client:'Client details',get_payment_status:'Payments and balances',get_event_details:'Event details',get_event_progress:'Booking progress',business_summary:'Business summary',list_freelance:'Freelance',draft_follow_up:'Drafted a message',list_my_requests:'Checked its requests',create_enquiry:'Added an enquiry',add_internal_note:'Added a private note',update_enquiry_status:'Asked to change an enquiry',update_booking:'Asked to change a booking'};
+const AI_ST={pending:'Waiting',approved:'Approved',declined:'Declined',expired:'Expired',failed:'Not applied'};
 const aiMuseMsg=()=>`Create a custom connector for my business planner, Zema Planner, and connect to it:
 - Name: Zema Planner
 - Transport: remote MCP server over streamable HTTP
@@ -6834,43 +6837,77 @@ function aiCss(){if(document.getElementById('ai-css'))return;const st=document.c
 .ai-r{padding:11px 0;border-bottom:1px solid var(--line)}.ai-r:last-child{border-bottom:0}
 .ai-r .row2 span:first-child{color:var(--tx)}
 .ai-tag{display:inline-block;font:500 11px var(--sans);padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--mu);margin-left:6px;vertical-align:1px}
-.ai-tag.on{border-color:var(--ac);color:var(--ac2);background:var(--act)}.ai-tag.bad{border-color:var(--bad);color:var(--bad)}
+.ai-tag.on{border-color:var(--ac);color:var(--ac2);background:var(--act)}.ai-tag.bad{border-color:var(--bad);color:var(--bad)}.ai-tag.ok{border-color:var(--ok);color:var(--ok)}
 .ai-key{font:500 13px ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;background:var(--s2);border:1px solid var(--ac);border-radius:12px;padding:12px 14px;margin:8px 0 10px;color:var(--tx);user-select:all;-webkit-user-select:all}
 .ai-url{font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;color:var(--tx)}
-.ai-sm{min-height:34px;padding:0 12px;font-size:13px}`;document.head.appendChild(st)}
+.ai-sm{min-height:34px;padding:0 12px;font-size:13px}
+.ai-req{background:var(--s);border:1px solid var(--ac);border-radius:14px;padding:14px;margin-top:10px}
+.ai-req .nm{color:var(--tx);font:500 15px/1.45 var(--sans)}
+.ai-req .bt{margin:12px 0 0}
+.ai-chk{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;color:var(--mu);font-size:14px;line-height:1.45}
+.ai-chk input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--ac)}`;document.head.appendChild(st)}
 const aiCopy=(txt,msg)=>(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(msg),()=>prompt('Copy this:',txt));
 const aiWhen=t=>{if(!t)return'';const d=new Date(t);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
-let aiNewKey=null;
+const aiLive=r=>r.status==='pending'&&new Date(r.expires_at)>new Date();
+let aiNewKey=null,aiPend=null,aiPendAt=0;
+
+/* Home page: "Muse is asking for changes" when something waits for approval */
+function aiPendHtml(){const n=(aiPend||[]).length;return n?`<div style="margin-top:18px"></div><button class="at" data-a="aiV"><span>Muse is asking for ${n===1?'a change':n+' changes'}</span><b>Review</b></button>`:''}
+async function aiLoadPend(){
+  if(TOKEN||!user)return;
+  const r=await sb.from('ai_pending_actions').select('id,expires_at').eq('status','pending').gt('expires_at',new Date().toISOString()).limit(30);
+  if(r.error)return;
+  aiPend=r.data||[];const el=document.getElementById('ai-dash');if(el)el.innerHTML=aiPendHtml();
+}
+function aiDashBlock(){
+  if(TOKEN||!user)return'';
+  if(Date.now()-aiPendAt>30000){aiPendAt=Date.now();setTimeout(aiLoadPend,0)}
+  return`<div id="ai-dash">${aiPendHtml()}</div>`;
+}
+
 async function aiView(){
   aiCss();
   let el=document.getElementById('ai-m');
   if(!el){el=ivModal('<h3>AI assistant</h3><p class="intro">Loading…</p>');el.id='ai-m'}
   const box=el.querySelector('div');
-  const [k,l]=await Promise.all([
+  const [k,l,p]=await Promise.all([
     sb.from('ai_api_keys').select('id,label,key_prefix,scopes,created_at,last_used_at,revoked_at').order('created_at',{ascending:false}),
-    sb.from('ai_audit_log').select('tool,ok,error,via,created_at,key_id').order('created_at',{ascending:false}).limit(40)]);
+    sb.from('ai_audit_log').select('tool,ok,error,via,created_at,key_id').order('created_at',{ascending:false}).limit(40),
+    sb.from('ai_pending_actions').select('id,action,summary,payload,status,result,created_at,decided_at,expires_at').order('created_at',{ascending:false}).limit(40)]);
   if(k.error){box.innerHTML=`<h3>AI assistant</h3><p class="intro">Could not load your keys: ${esc(k.error.message||'')}</p><div class="bt"><button class="btn" data-x="1">Close</button></div>`;box.querySelector('[data-x]').onclick=()=>el.remove();return}
-  const keys=k.data||[],log=l.data||[],act=keys.filter(x=>!x.revoked_at),old=keys.filter(x=>x.revoked_at);
+  const keys=k.data||[],log=l.data||[],reqs=p.data||[],act=keys.filter(x=>!x.revoked_at),old=keys.filter(x=>x.revoked_at);
+  const wait=reqs.filter(aiLive),done=reqs.filter(r=>!aiLive(r)).slice(0,15);
+  aiPend=wait.map(r=>({id:r.id,expires_at:r.expires_at}));aiPendAt=Date.now();{const d=document.getElementById('ai-dash');if(d)d.innerHTML=aiPendHtml()}
   const kName=id=>{const x=keys.find(y=>y.id===id);return x?(x.label||x.key_prefix+'…'):'Cancelled key'};
+  const canW=x=>(x.scopes||[]).includes('write');
   const keyRow=x=>`<div class="ai-r"><div class="row2"><span>${esc(x.label||'Untitled key')}<span class="ai-tag ${x.revoked_at?'bad':'on'}">${x.revoked_at?'Cancelled':'Active'}</span></span>${x.revoked_at?'':`<button class="dng ai-sm" style="margin-left:auto;flex:none" data-rv="${x.id}">Cancel</button>`}</div>
-<div class="sub" style="margin-top:4px">${(x.scopes||[]).includes('write')?'Can read and ask for changes':'Read only'} · ${esc(x.key_prefix)}… · made ${esc(aiWhen(x.created_at))}${x.last_used_at?' · last used '+esc(aiWhen(x.last_used_at)):' · not used yet'}</div></div>`;
+<div class="sub" style="margin-top:4px">${canW(x)?'Reads, adds enquiries and notes, asks for changes':'Read only'} · ${esc(x.key_prefix)}… · made ${esc(aiWhen(x.created_at))}${x.last_used_at?' · last used '+esc(aiWhen(x.last_used_at)):' · not used yet'}</div>
+${x.revoked_at?'':`<button class="btn ai-sm" style="margin-top:8px" data-sw="${x.id}" data-to="${canW(x)?'0':'1'}">${canW(x)?'Make read only':'Allow changes (you approve each one)'}</button>`}</div>`;
   const logRow=x=>`<div class="ai-r"><div class="row2"><span>${esc(AI_TOOLS[x.tool]||x.tool)}${x.ok?'':'<span class="ai-tag bad">Failed</span>'}</span><span class="sub">${esc(aiWhen(x.created_at))}</span></div>
 <div class="sub" style="margin-top:3px">${esc(kName(x.key_id))}${x.ok?'':' · '+esc(x.error||'')}</div></div>`;
+  const reason=r=>r.payload&&r.payload.reason?`<div class="sub" style="margin-top:6px">Why: ${esc(r.payload.reason)}</div>`:'';
+  const reqCard=r=>{const left=Math.max(0,Math.ceil((new Date(r.expires_at)-new Date())/86400000));return`<div class="ai-req"><div class="nm">${esc(r.payload&&r.payload.reason?String(r.summary).replace(' ('+r.payload.reason+')',''):r.summary)}</div>${reason(r)}
+<div class="sub" style="margin-top:6px">Asked ${esc(aiWhen(r.created_at))} · ${left<=1?'expires today':'expires in '+left+' days'}</div>
+<div class="bt"><button class="btn" data-dc="${r.id}">Decline</button><button class="btn fill" data-ap="${r.id}">Approve</button></div></div>`};
+  const doneRow=r=>`<div class="ai-r"><div class="row2"><span>${esc(r.summary)}</span></div><div class="sub" style="margin-top:4px"><span class="ai-tag ${r.status==='approved'?'ok':r.status==='pending'?'':'bad'}" style="margin-left:0">${AI_ST[r.status==='pending'?'expired':r.status]||r.status}</span> ${esc(aiWhen(r.decided_at||r.expires_at))}${r.status==='failed'&&r.result?' · '+esc(r.result):''}</div></div>`;
   box.innerHTML=`<h3>AI assistant</h3>
-<p class="intro" style="margin-top:-6px">Let Meta Muse (or another AI assistant) read your bookings, enquiries, payments, freelance work and progress. It can’t change anything. Every request is logged below. Secret client, family and crew links and gallery passwords are never shared.</p>
-${aiNewKey?`<div class="lbl" style="margin:6px 0 4px">Your new key</div><p class="hint" style="margin:0">Copy it now. For your security it can’t be shown again. Paste it only into Muse’s secure key box, not into a chat.</p>
+<p class="intro" style="margin-top:-6px">Let Meta Muse read your bookings, enquiries, payments, freelance work and progress. With changes allowed, it can add enquiries and private notes straight away, and <b>ask</b> to change a booking or an enquiry. Those wait here until you approve them. It can never change prices or payments, or send anything to clients. Secret client, family and crew links and gallery passwords are never shared.</p>
+${wait.length?`<div class="lbl" style="margin:6px 0 4px">Waiting for your approval (${wait.length})</div>${wait.map(reqCard).join('')}`:''}
+${aiNewKey?`<div class="lbl" style="margin:18px 0 4px">Your new key</div><p class="hint" style="margin:0">Copy it now. For your security it can’t be shown again. Paste it only into Muse’s secure key box, not into a chat.</p>
 <div class="ai-key">${esc(aiNewKey)}</div><div class="bt" style="margin:0 0 6px"><button class="btn fill" data-ck="1">Copy key</button><button class="btn" data-hk="1">I’ve saved it</button></div>`:''}
 <div class="lbl" style="margin:18px 0 4px">Connect Meta Muse</div>
 <div class="ai-sec"><div class="ai-r"><div class="sub">1. Make a key below and copy it.</div></div>
 <div class="ai-r"><div class="sub" style="margin-bottom:8px">2. In Muse, send this message. When Muse shows its key box, paste the key there.</div><button class="btn ai-sm" data-cm="1">Copy message for Muse</button></div>
 <div class="ai-r"><div class="sub" style="margin-bottom:6px">Server address (if Muse asks)</div><div class="ai-url">${esc(AI_MCP)}</div><button class="btn ai-sm" style="margin-top:8px" data-cu="1">Copy address</button></div></div>
 <div class="lbl" style="margin:22px 0 4px">Keys</div>
-<div class="f" style="margin:8px 0 8px"><span class="l">Name for a new key</span><input id="ai-lb" maxlength="60" placeholder="e.g. Meta Muse on my phone"></div>
-<div class="bt" style="margin:0 0 6px"><button class="btn fill" data-nk="1">Make a read-only key</button></div>
-${act.length?`<div class="ai-sec">${act.map(keyRow).join('')}</div>`:'<p class="hint">No active keys. Muse can’t reach your planner until you make one.</p>'}
+<div class="f" style="margin:8px 0 10px"><span class="l">Name for a new key</span><input id="ai-lb" maxlength="60" placeholder="e.g. Meta Muse on my phone"></div>
+<label class="ai-chk"><input type="checkbox" id="ai-wr"><span>Allow changes: add enquiries and private notes, and ask to change bookings and enquiries (you approve each one)</span></label>
+<div class="bt" style="margin:0 0 6px"><button class="btn fill" data-nk="1">Make a key</button></div>
+${act.length?`<div class="ai-sec">${act.map(keyRow).join('')}</div><p class="hint" style="margin:8px 0 0">After allowing changes on a key Muse already uses, ask Muse to refresh the Zema Planner connector so it sees the new actions.</p>`:'<p class="hint">No active keys. Muse can’t reach your planner until you make one.</p>'}
 ${old.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Cancelled keys (${old.length})</summary><div class="ai-sec">${old.map(keyRow).join('')}</div></details>`:''}
+${done.length?`<div class="lbl" style="margin:22px 0 4px">Past requests</div><div class="ai-sec">${done.map(doneRow).join('')}</div>`:''}
 <div class="lbl" style="margin:22px 0 4px">Recent activity</div>
-${log.length?`<div class="ai-sec">${log.map(logRow).join('')}</div>`:'<p class="hint">Nothing yet. Each time an assistant reads something, it shows here.</p>'}
+${log.length?`<div class="ai-sec">${log.map(logRow).join('')}</div>`:'<p class="hint">Nothing yet. Each time an assistant reads or asks for something, it shows here.</p>'}
 <p class="hint" style="margin:16px 0 0">Lost your phone or not sure a key is safe? Cancel it; it stops working straight away. Then make a new one.</p>
 <div class="bt" style="margin-top:14px"><button class="btn fill" data-x="1">Done</button></div>`;
   const on=(s,f)=>box.querySelectorAll(s).forEach(b=>b.onclick=f);
@@ -6879,20 +6916,37 @@ ${log.length?`<div class="ai-sec">${log.map(logRow).join('')}</div>`:'<p class="
   on('[data-cu]',()=>aiCopy(AI_MCP,'Address copied'));
   on('[data-ck]',()=>aiCopy(aiNewKey,'Key copied'));
   on('[data-hk]',()=>{aiNewKey=null;aiView()});
-  on('[data-nk]',async b=>{
-    const lb=($('#ai-lb').value||'').trim()||'Meta Muse';b.target.disabled=true;
-    const r=await sb.rpc('ai_key_create',{p_label:lb,p_write:false});
-    if(r.error||!r.data||!r.data.key){b.target.disabled=false;return toast('Could not make a key: '+((r.error&&r.error.message)||'try again'))}
+  on('[data-nk]',async e=>{
+    const btn=e.currentTarget,lb=($('#ai-lb').value||'').trim()||'Meta Muse',wr=!!($('#ai-wr')&&$('#ai-wr').checked);btn.disabled=true;
+    const r=await sb.rpc('ai_key_create',{p_label:lb,p_write:wr});
+    if(r.error||!r.data||!r.data.key){btn.disabled=false;return toast('Could not make a key: '+((r.error&&r.error.message)||'try again'))}
     aiNewKey=r.data.key;toast('Key made. Copy it now.');aiView();
   });
-  on('[data-rv]',async b=>{
-    const btn=b.currentTarget,id=btn.dataset.rv;
+  on('[data-sw]',async e=>{
+    const btn=e.currentTarget;btn.disabled=true;
+    const r=await sb.rpc('ai_key_set_write',{p_id:btn.dataset.sw,p_write:btn.dataset.to==='1'});
+    if(r.error){btn.disabled=false;return toast('Could not update: '+r.error.message)}
+    toast(btn.dataset.to==='1'?'Changes allowed. Each change still needs your approval.':'This key is read only now.');aiView();
+  });
+  on('[data-rv]',async e=>{
+    const btn=e.currentTarget,id=btn.dataset.rv;
     if(!btn.dataset.sure){btn.dataset.sure='1';btn.textContent='Tap again to cancel';toast('Tap again to cancel this key. Anything using it loses access straight away.');setTimeout(()=>{if(btn.isConnected){delete btn.dataset.sure;btn.textContent='Cancel'}},5000);return}
     btn.disabled=true;
     const r=await sb.rpc('ai_key_revoke',{p_id:id});
     if(r.error)return toast('Could not cancel: '+r.error.message);
     toast('Key cancelled');aiView();
   });
+  const decide=async(e,yes)=>{
+    const btn=e.currentTarget,id=btn.dataset.ap||btn.dataset.dc;box.querySelectorAll(`[data-ap="${id}"],[data-dc="${id}"]`).forEach(b=>b.disabled=true);
+    const r=await sb.rpc('ai_action_decide',{p_id:id,p_approve:yes});
+    if(r.error){toast('Could not save: '+r.error.message);return aiView()}
+    const d=r.data||{};
+    toast(d.ok?(yes?'Approved. The change is saved.':'Declined. Nothing was changed.'):(d.message||'Not applied'));
+    if(yes&&d.ok){try{reload()}catch(_){}}
+    aiView();
+  };
+  on('[data-ap]',e=>decide(e,true));
+  on('[data-dc]',e=>decide(e,false));
 }
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-a="aiV"]');if(!t||TOKEN||!user)return;e.stopPropagation();try{closeM()}catch(_){}const o=document.getElementById('ai-m');if(o)o.remove();aiNewKey=null;aiView()},true);
 
