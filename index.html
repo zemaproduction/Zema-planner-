@@ -1164,7 +1164,8 @@ html.zi-lock,html.zi-lock body{overflow:hidden}
 @media(max-width:699px){.ca.cpvc{flex-direction:column}.ca.cpvc .cai{flex:none;width:100%;aspect-ratio:16/9;min-height:0}.ca.cpvc .cai img{width:100%;height:100%;object-fit:cover}
 .pnl .ivg{grid-template-columns:repeat(3,1fr)}.pnl .ivg>div:nth-child(5){grid-column:span 2}}
 </style>
-<script>try{var zt=localStorage.getItem("zemaTheme");if(zt==="light"||zt==="dark")document.documentElement.dataset.theme=zt}catch(_){}</script></head>
+<script>try{var zt=localStorage.getItem("zemaTheme");if(zt==="light"||zt==="dark")document.documentElement.dataset.theme=zt}catch(_){}</script><script>if(/[?&]w=/.test(location.search))document.documentElement.classList.add('noir','lux')</script>
+</head>
 <body>
 <!-- ---- Logo intro: your Zema Production logo reveal (about 3 seconds) plays each time any link or the app is opened. Tap to skip.
      Plays zema-intro.mp4 (the video file next to index.html on GitHub) for a smooth 50fps spin.
@@ -2280,7 +2281,7 @@ async function init(){
   if(CTOKEN){document.title='Zema Production · Crew';loadCrewPage();setInterval(()=>{if(!document.hidden)loadCrewPage()},60000);return}
   if(PKPAGE){const r=await loadPk();setApp(pkgView(r.d));colWatch();if(location.hash==='#book')setTimeout(()=>{const e=$('#book');if(e)e.scrollIntoView()},80);return}
   if(FTOKEN){loadFamily();watchFamily();setInterval(()=>{if(!document.hidden)loadFamily()},30000);return}
-  if(TOKEN){ui.sec=QS.get('s')||'overview';setInterval(async()=>{if(document.hidden||!wed||isWed(wed))return;const r=await sb.rpc('shared_timer_get',{p_token:TOKEN});if(r.error)return;const ch=JSON.stringify(r.data)!==JSON.stringify(wed.timer),was=secOff('overview');wed.timer=r.data;if(ch&&!ui.modal&&ui.play==null&&(was||SK_OK(ui.sec)==='home')&&!ui.wz)render()},20000);return loadShared()}
+  if(TOKEN){clCss();{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Cormorant:wght@300;400&family=Lato:wght@400;700&display=swap';document.head.appendChild(l)}ui.sec=QS.get('s')||'overview';setInterval(async()=>{if(document.hidden||!wed||isWed(wed))return;const r=await sb.rpc('shared_timer_get',{p_token:TOKEN});if(r.error)return;const ch=JSON.stringify(r.data)!==JSON.stringify(wed.timer),was=secOff('overview');wed.timer=r.data;if(ch&&!ui.modal&&ui.play==null&&(was||SK_OK(ui.sec)==='home')&&!ui.wz)render()},20000);return loadShared()}
   const{data}=await sb.auth.getSession();user=data.session?data.session.user:null;
   sb.auth.onAuthStateChange((_e,s)=>{const u=s?s.user:null;if((u&&u.id)!==(user&&user.id)){user=u;wed=null;ui.view='dash';boot()}});
   boot();
@@ -2710,9 +2711,9 @@ ${(s=>s.an||s.sc||s.acn?`<section class="card" style="margin-bottom:16px"><div c
 /* Client overview: what is left to pay, plus post-production progress when shared */
 function clProg(){
   const p=wed.prog,al=p&&p.album_status;if(!p)return'';
-  const line=(label,v,del)=>`<div class="pg"><div class="row2"><span class="lbl">${label}</span><span>${del?'Delivered':(v||0)+'%'}</span></div><div class="bar" style="margin:12px 0 0"><i style="width:${del?100:(v||0)}%"></i></div></div>`;
-  return`<section class="card">${line('Photo editing',p.photo_progress,p.photos_delivered)}${line('Film editing',p.video_progress,p.film_delivered)}${al&&al!=='na'?`<div class="pg"><div class="row2"><span class="lbl">Album</span><span>${ALB[al]||ALB.none}</span></div></div>`:''}</section>
-<p class="intro" style="margin-top:16px">We update this as your photos and film are edited.</p>`}
+  const st=(n,v,d)=>`<div class="row2" style="padding:14px 0;border-top:1px solid var(--line)"><span>${n}</span><span style="color:var(--tx)">${d?'Delivered':Number(v)>0?'Being edited':'Not started yet'}</span></div>`;
+  return`<div>${st('Photos',p.photo_progress,p.photos_delivered)}${st('Film',p.video_progress,p.film_delivered)}${al&&al!=='na'?`<div class="row2" style="padding:14px 0;border-top:1px solid var(--line)"><span>Album</span><span style="color:var(--tx)">${ALB[al]||ALB.none}</span></div>`:''}</div>
+<p class="intro" style="margin-top:20px">We’ll send you a message as soon as they’re ready.</p>`}
 /* ---- Payments and invoice (photographer only; never sent to client or family links) ---- */
 function payMain(){
   if(wed.payErr)return`<h2>Payments</h2><p class="empty">Payments aren’t set up in Supabase yet. Run the payments SQL once, then refresh this page.</p>`;
@@ -4881,11 +4882,80 @@ ${lk?'':`<div class="cta"><button class="btn fill" data-a="addL">+ Add Location<
 ${lcList()}`}
 /* ================= Client page: one home with three big buttons, a guided plan, and the one-time terms tick ================= */
 function clCss(){if(document.getElementById('cl-css'))return;const st=document.createElement('style');st.id='cl-css';st.textContent=`
+/* ---------- client page: Zema Production, not the planner ---------- */
+:root.lux{--bg:#000;--s:#111110;--s2:#1A1917;--s3:#26241F;--line:rgba(255,255,255,.14);--line2:rgba(255,255,255,.32);--tx:#fff;--tx2:#F5F3F1;--mu:rgba(255,255,255,.68);--ac:#D3B582;--ac2:#E2CB9F;--act:rgba(211,181,130,.14);--ink:#F5F3F1;--onink:#000;--bd:rgba(255,255,255,.12);--sh:none;--r:0px;--r2:0px;--serif:"Cormorant","Cormorant Garamond",Georgia,serif;--sans:"Lato","Helvetica Neue",Arial,sans-serif}
+.lux body{font:400 16px/1.65 var(--sans);letter-spacing:0}
+.lux #app,.lux #modal{font-variant-numeric:lining-nums}.lux .num,.lux .big,.lux .wzr>b,.lux .tm{font-variant-numeric:lining-nums tabular-nums}
+.lux .card>.lbl:first-child{margin-bottom:12px}
+.lux .wrap{max-width:620px;padding:20px 24px 88px}
+.lux h2{font:300 40px/1.12 var(--serif);letter-spacing:-.005em;text-align:center;margin:40px 0 16px;text-wrap:balance}
+.lux .nm{font-family:var(--serif);font-weight:400}
+.lux .intro{font-size:16px;line-height:1.65}
+.lux #app>.intro{text-align:center;max-width:44ch;margin-left:auto;margin-right:auto}
+.lux .card,.lux .wc{border-radius:0;padding:24px 22px}
+.lux .card.ok{box-shadow:inset 0 0 0 1px var(--ac)}
+.lux .num,.lux .big{font:300 50px/1.1 var(--serif);letter-spacing:-.01em}
+.lux .lbl{font:400 14px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--mu)}
+.lux .bar{height:1px;border-radius:0;background:var(--line2)}.lux .bar i{border-radius:0;background:var(--ac)}
+.lux .btn{border-radius:999px;min-height:52px;padding:14px 28px;background:transparent;border:1px solid var(--line2);font:400 15px/1.2 var(--sans);letter-spacing:.03em;transition:background .35s,color .35s,border-color .35s}
+.lux .btn:hover{background:rgba(255,255,255,.08)}
+.lux .btn.fill,.lux .btn.fill:hover{background:#F5F3F1;color:#000;border-color:#F5F3F1;opacity:1;font-weight:400}
+.lux .btn.pri{background:transparent;border-color:var(--ac);color:var(--ac2)}
+.lux .f input,.lux .f select,.lux .f textarea,.lux .arow input{background-color:transparent;border:0;border-bottom:1px solid var(--line2);border-radius:0;padding-left:2px;font:400 17px/1.4 var(--sans)}
+.lux .f input:focus,.lux .f select:focus,.lux .f textarea:focus{box-shadow:none;border-color:var(--ac);background-color:transparent}
+.lux .f select option{background:#1A1917;color:#fff}
+.lux .l{font:400 14px var(--sans);color:var(--mu)}
+.lux .m{border-radius:0;background:#111110;border-top:1px solid var(--line2)}.lux .m h3{font:300 32px/1.15 var(--serif)}
+.lux .tag,.lux .chip{border-radius:999px}
+.lux .bktc,.lux .tc{border-radius:0}
+.lux footer{justify-content:center;text-align:center;margin-top:64px}
+.lux :focus-visible{outline:1px solid #fff;outline-offset:4px}
+/* opening: their names over one of your photographs */
+.lxh{position:relative;left:50%;width:100vw;margin:-20px 0 0 -50vw;min-height:min(92vh,860px);min-height:min(92svh,860px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:26px 24px 44px;overflow:hidden;isolation:isolate}
+.lxh>i{position:absolute;inset:0;z-index:-2;background:#14120f var(--pos,50% 30%)/cover no-repeat;filter:brightness(var(--dim,1));animation:lxin 2.4s var(--ease) both}
+.lxh:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 24%,rgba(0,0,0,.12) 42%,rgba(0,0,0,.78) 78%,#000 100%)}
+@keyframes lxin{from{opacity:0;transform:scale(1.05)}to{opacity:1;transform:none}}
+.lxh.sm{min-height:min(52vh,460px)}
+.lxh img{position:absolute;top:calc(24px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:104px;height:auto;opacity:.95}
+.lxh h1{margin:0;font:300 var(--nf,68px)/.98 var(--serif);letter-spacing:-.015em;color:#fff;max-width:100%;overflow-wrap:break-word;text-wrap:balance}
+.lxh h1 span{display:block}.lxh h1 span.amp{font-size:.62em;line-height:1.15;color:var(--ac2)}
+.lxd{margin-top:18px;font-size:16px;line-height:1.7;color:rgba(255,255,255,.86)}
+.lxc{margin-top:26px;padding-top:24px;position:relative;color:#fff;font:300 25px/1.1 var(--serif)}
+.lxc:before{content:"";position:absolute;top:0;left:50%;width:44px;margin-left:-22px;border-top:1px solid var(--ac)}
+.lxc b{display:block;font:300 74px/.95 var(--serif);letter-spacing:-.02em;font-variant-numeric:lining-nums}
+/* the page below reads like a printed programme */
+.lxp{display:block;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:44px 8px 42px;text-align:center;cursor:pointer;color:#fff}
+.lxp:last-child{border-bottom:0}
+.lxp b{display:block;font:300 39px/1.1 var(--serif);letter-spacing:-.01em}
+.lxp small{display:block;margin:10px auto 0;max-width:34ch;font:400 16px/1.6 var(--sans);color:var(--mu)}
+.lxp u{display:inline-flex;align-items:center;justify-content:center;margin-top:22px;text-decoration:none;font:400 15px/1.2 var(--sans);letter-spacing:.03em;padding:0 0 5px;border-bottom:1px solid var(--line2);transition:border-color .35s}
+.lxp:hover u{border-color:#fff}
+.lxp.go u{min-height:54px;min-width:210px;padding:0 34px;border:1px solid #F5F3F1;border-radius:999px;background:#F5F3F1;color:#000}
+.lxs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 28px;border-top:1px solid var(--line);padding-top:28px;margin-top:6px}
+.lxs button{background:none;border:0;padding:12px 4px;color:var(--mu);font:400 15px/1.3 var(--sans);cursor:pointer}.lxs button:hover{color:#fff}.lxs em{font-style:normal;color:var(--ac2)}
+/* inner pages */
+.lxn{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:4px 0 0}
+.lxn button{background:none;border:0;padding:12px 12px 12px 0;color:var(--mu);font:400 15px var(--sans);cursor:pointer}.lxn button:hover{color:#fff}
+.lxn span{font:400 18px/1.2 var(--serif);color:var(--tx2);text-align:right;max-width:60%}
+.lux .bigb{border-radius:0;background:transparent;border:1px solid var(--line);padding:26px 22px;box-shadow:none;transition:border-color .35s}.lux .bigb:hover{border-color:var(--line2)}
+.lux .bigb.ac{border-color:var(--ac);box-shadow:none}
+.lux .bigb b{font:400 27px/1.15 var(--serif)}.lux .bigb small{font:400 15px/1.55 var(--sans);margin-top:7px}
+.lux .stand{background:transparent;border:0;padding:0}.lux .stand .or{padding:19px 0}.lux .stand .or:first-of-type{border-top:1px solid var(--line);padding-top:19px}.lux .stand .or .nm{font-size:22px!important}
+.lux .wzq{font:300 38px/1.14 var(--serif);letter-spacing:-.01em;text-align:center;text-wrap:balance}.lux .wzs{text-align:center;font-size:16px}
+.lux .wzp{height:1px;border-radius:0;margin:14px 0 48px;background:var(--line)}.lux .wzp i{border-radius:0}
+.lux .wzo{gap:14px;margin-top:34px}.lux .wzo .btn{min-height:68px;font:400 24px var(--serif);letter-spacing:0}
+.lux .wzr>b{font:400 19px/1.3 var(--serif)}.lux .wzr>span{font:400 21px/1.25 var(--serif)}.lux .wzm .l{font:400 22px var(--serif);color:#fff}
+.lux .wzc button{border-color:var(--line2)}.lux #qa{padding:24px 18px}
+.lux .top2 .btn,.lux .row2 .btn{min-height:44px;padding:10px 20px;font-size:14px}.lux .top2 .btn:not(.fill),.lux .row2 .btn:not(.fill){background:transparent}
+.lux h1,.lux h2,.lux h3,.lux .num,.lux .big,.lux .nm,.lux .wzr>b,.lux .wzr>span,.lxn span,.lxp b,.lxc{font-variant-numeric:lining-nums!important}
+@media(min-width:700px){.lxh h1{--nf:104px}.lxp b{font-size:46px}}
+@media(prefers-reduced-motion:reduce){.lxh>i{animation:none}}
+
 .bigb{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--s);border:1px solid var(--bd);box-shadow:var(--sh);border-radius:20px;padding:22px 20px;margin-top:14px;min-height:96px;cursor:pointer;color:var(--tx)}
 .bigb.ac{box-shadow:var(--sh),inset 0 0 0 1.5px var(--ac)}
 .bigb b{display:block;font:500 21px/1.25 var(--sans);letter-spacing:-.01em}.bigb small{display:block;margin-top:5px;font:400 14px/1.45 var(--sans);color:var(--mu)}
 .bigb>span{flex:1;min-width:0}.bigb>i{flex:none;font-style:normal;font-size:24px;color:var(--ac)}
-#app .tp select{min-width:0;flex:1 1 0}#app .tp .tpa{flex:1.45 1 0}#qa{padding:18px 14px}#qa .tp .tpa{flex-grow:1.8}#qa .tp select{padding-left:12px}
+#app .tp select{min-width:0;flex:1 1 0}#app .tp .tpa{flex:1.45 1 0}#qa{padding:18px 14px}#qa .tp .tpa{flex-grow:1.8}#qa .tp{gap:6px!important}#qa .tp select{padding-left:2px;padding-right:20px}
 .wzp{height:4px;border-radius:4px;background:var(--line);margin:20px 0 34px;overflow:hidden}.wzp i{display:block;height:100%;background:var(--ac);transition:width .3s}
 .wzq{font:500 27px/1.25 var(--sans);letter-spacing:-.02em;margin:0 0 8px}
 .wzs{color:var(--mu);font-size:15px;line-height:1.5;margin:0 0 24px}
@@ -4893,13 +4963,37 @@ function clCss(){if(document.getElementById('cl-css'))return;const st=document.c
 .wzn{display:flex;gap:10px;margin-top:28px}.wzn .btn{flex:1;min-height:54px}
 .wzk{display:block;margin:18px auto 0;background:none;border:0;color:var(--mu);font:500 15px var(--sans);text-decoration:underline;text-underline-offset:4px;padding:10px;cursor:pointer}
 .wzc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.wzc button{border:1px solid var(--line2);background:none;color:var(--tx);border-radius:999px;padding:9px 14px;font:400 14px var(--sans);text-align:left;cursor:pointer}
-.wzd{margin-top:10px}.wzd summary{list-style:none;cursor:pointer;color:var(--ac);font:500 14px var(--sans);padding:6px 0;display:inline-block}.wzd summary::-webkit-details-marker{display:none}.wzd[open] summary{color:var(--mu)}
+.wzd{margin-top:10px;width:100%}.wzd .f,.wzd input{width:100%;max-width:100%;box-sizing:border-box}.wzd summary{list-style:none;cursor:pointer;color:var(--ac);font:500 14px var(--sans);padding:6px 0;display:inline-block}.wzd summary::-webkit-details-marker{display:none}.wzd[open] summary{color:var(--mu)}
 .wzm{padding:14px 0;border-top:1px solid var(--line)}.wzm .l{display:block;margin-bottom:8px;font:500 16px var(--sans);color:var(--tx)}
 .wzr{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:15px 0;color:var(--tx);cursor:pointer}
 .wzr>b{flex:0 0 58px;font:500 16px var(--sans);color:var(--ac);font-variant-numeric:tabular-nums}.wzr>span{flex:1;min-width:0;font:500 16px/1.35 var(--sans)}.wzr small{display:block;margin-top:3px;font:400 14px/1.4 var(--sans);color:var(--mu)}.wzr>i{flex:none;font:400 14px var(--sans);color:var(--mu);text-decoration:underline;text-underline-offset:3px}`;document.head.appendChild(st)}
 const CLPLAN=['timeline','places','family','party','musts','notes','ideas'];
-const clHead=()=>`<div class="brand">${brand(wed)}</div><h1>${esc(wed.couple)}</h1><div class="meta">${dm(wed)}</div>${xdHead()}`;
-const clNav=k=>{const p=CLPLAN.includes(k);return`<div class="top2" style="margin-bottom:18px"><button class="btn" data-a="sec" data-k="${p?'plan':'home'}">← ${p?'Plan your day':'Home'}</button></div>`};
+const clHead=()=>'';
+const cLong=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+/* opening photograph: their own once their gallery is live, otherwise one of ours that suits the event */
+function clPhoto(){
+  if(wed.del&&wed.del.hero&&ivSafe(wed.del.hero)&&!/\.(mp4|webm|mov)(\?|$)/i.test(wed.del.hero))return{u:ivSafe(wed.del.hero),p:'50% 35%'};
+  const t=etype(wed);
+  if(isWed(wed)){const n=[...String(TOKEN)].reduce((a,c)=>(a*31+c.charCodeAt(0))%997,7)%3;return{u:'client/wedding-'+(n+1)+'.jpg',p:['50% 70%','50% 60%','50% 60%'][n]}}
+  if(/christening|baptism/i.test(t))return{u:'client/church.jpg',p:'50% 40%',d:.55};
+  if(/engagement|pre.?wedding/i.test(t))return{u:'client/shoot.jpg',p:'50% 60%',d:.8};
+  if(/shoot|portrait/i.test(t))return{u:'client/portrait.jpg',p:'30% 50%',d:.78};
+  return{u:'client/party.jpg',p:'50% 50%'};
+}
+/* days until the next date: the main day, or an extra day like the church if that is sooner */
+function clCount(){
+  const t=today(),n=[{d:wed.wedding_date,k:''},...XD().map(x=>({d:x.day_date,k:x.kind}))].filter(x=>x.d&&x.d>=t).sort((a,b)=>a.d.localeCompare(b.d))[0];if(!n)return'';
+  const k=Math.round((Date.parse(n.d+'T00:00:00Z')-Date.parse(t+'T00:00:00Z'))/864e5),w=n.k?' until '+esc(n.k):' to go';
+  return`<div class="lxc">${k===0?(n.k?esc(n.k)+' is today':'Today is the day'):k===1?(n.k?esc(n.k)+' is tomorrow':'It’s tomorrow'):`<b>${k}</b>days${w}`}</div>`;
+}
+function clHero(sm){
+  const f=clPhoto(),p=String(wed.couple||'').split(/\s*(?:&|\band\b|\+)\s*/i).filter(Boolean),two=p.length===2,long=Math.max(...(two?p:String(wed.couple||'').split(/\s+/)).map(x=>x.length),1),nf=Math.min(sm?50:76,Math.floor(560/long));
+  const xd=xdSort(XD());
+  return`<header class="lxh ${sm?'sm':''}" style="--nf:${nf}px;--pos:${f.p};--dim:${f.d||1}"><i style="background-image:url('${esc(f.u).replace(/'/g,'%27')}')"></i><img src="client/logo.png" alt="Zema Production" width="104" height="33">
+<h1>${two?`<span>${esc(p[0])}</span><span class="amp">&amp;</span><span>${esc(p[1])}</span>`:esc(wed.couple)}</h1>
+<div class="lxd">${cLong(wed.wedding_date)}${wed.city?'<br>'+esc(wed.city):''}${sm?'':xd.map(d=>'<br>'+esc(d.kind)+', '+(d.day_date?cLong(d.day_date):'date to be confirmed')).join('')}</div>${sm?'':clCount()}</header>`;
+}
+const clNav=k=>{const p=CLPLAN.includes(k);return`<nav class="lxn"><button data-a="sec" data-k="${p?'plan':'home'}">‹ ${p?(isWed(wed)?'Plan your day':'Plan your event'):'Home'}</button><span>${esc(wed.couple)}</span></nav>`};
 const clFoot='<footer><span>Private link · Zema Production</span></footer>';
 const plN=(n,a,b)=>n+' '+(n===1?a:b);
 const bigB=(k,t,s,ac)=>`<button class="bigb ${ac?'ac':''}" data-a="sec" data-k="${k}"><span><b>${t}</b><small>${s}</small></span><i>›</i></button>`;
@@ -4908,16 +5002,17 @@ function clHome(){
   clCss();
   const w=wed,lk=locked(),m=w.money,n=clHas(),tm=w.timer&&w.timer.started_at&&!w.timer.ended_at,un=(w.msgs||[]).filter(x=>x.who==='studio').length;
   let ps='See what’s paid and what’s left';
-  if(m&&tot(m)!=null){const paid=sum(m.payments||[]),left=Math.max(0,tot(m)-paid),r=planRows(m,paid).find(x=>x.left>0);ps=left?gbp(left)+' left to pay'+(r&&r.due?' · next '+gbp(r.left)+' by '+fmtD(r.due):''):'Paid in full. Thank you'}
-  const p=w.prog,fs=w.del?'Ready to watch and download':w.sel&&!w.sel.done_at?'Your photos are ready for you to choose':p&&(p.photo_progress||p.video_progress)?'We’re editing · tap to see progress':'They’ll appear here after your day';
+  if(m&&tot(m)!=null){const paid=sum(m.payments||[]),left=Math.max(0,tot(m)-paid),r=planRows(m,paid).find(x=>x.left>0);ps=left?gbp(left)+' left to pay'+(r&&r.due?'<br>Next, '+gbp(r.left)+' by '+fmtD(r.due):''):'Paid in full. Thank you.'}
+  const p=w.prog,fs=w.del?'Ready to watch, share and download.':w.sel&&!w.sel.done_at?'Your photos are ready for you to choose':p&&(p.photo_progress||p.video_progress)?'We’re working on them now. We’ll message you when they’re ready.':'They’ll be waiting for you here after your day.';
   const rows=[['msg','Updates &amp; questions',un?plN(un,'update','updates')+' from us':'Leave us a note'],['rsvp','Invitation','Your digital invitation and replies'],['trav','Travel','Flights and hotel for your team']].filter(([k])=>k==='trav'?!!(w.travel&&w.travel.enabled):!secOff(k));
   if(w.agr&&w.agr.signed_at)rows.push(['agr','Terms &amp; Conditions','Agreed on '+fmtD(String(w.agr.signed_at).slice(0,10))]);
-  return`${clHead()}
-${tm&&!isWed(w)?'<div style="margin-top:22px">'+timerCard()+'</div>':''}
-<div style="margin-top:26px">${bigB('plan',isWed(w)?'Plan your day':'Plan your event',lk?'✓ Confirmed. We have everything we need':n?plN(T().length,'moment','moments')+' and '+plN(L().length,'location','locations')+' so far':'Start here · takes about 5 minutes',!n&&!lk)}
-${m?bigB('money','Payments',ps):''}
-${bigB('media','Photos &amp; films',fs,w.del||(w.sel&&!w.sel.done_at))}</div>
-${rows.length?`<section class="card stand" style="margin-top:26px">${rows.map(([k,t,s])=>`<button class="or" data-a="sec" data-k="${k}"><span><span class="nm" style="display:block;font-size:17px">${t}</span><span class="sub" style="display:block;text-align:left">${s}</span></span><span style="color:var(--mu)">›</span></button>`).join('')}</section>`:''}
+  const ent=(k,t,x,act,go)=>`<button class="lxp ${go?'go':''}" data-a="sec" data-k="${k}"><b>${t}</b><small>${x}</small><u>${act}</u></button>`,pick=w.sel&&!w.sel.done_at;
+  return`${clHero()}
+${tm&&!isWed(w)?'<div style="margin-top:28px">'+timerCard()+'</div>':''}
+<div>${ent('plan',isWed(w)?'Plan your day':'Plan your event',lk?'Confirmed. We have everything we need.':n?plN(T().length,'moment','moments')+' and '+plN(L().length,'location','locations')+' so far':'Tell us how you’d like it to unfold. It takes about five minutes.',lk?'View your plan':n?'Continue':'Begin',!lk&&!w.del&&!pick)}
+${m?ent('money','Payments',ps,'View payments'):''}
+${ent('media','Photos &amp; films',fs,w.del?'Open your gallery':pick?'Choose your photos':'View',w.del||pick)}</div>
+${rows.length?`<div class="lxs">${rows.map(([k,t,x])=>`<button data-a="sec" data-k="${k}">${t}${k==='msg'&&un?` <em>${un}</em>`:''}</button>`).join('')}</div>`:''}
 ${!tm&&!isWed(w)&&w.timer&&w.timer.started_at?'<div style="margin-top:22px">'+timerCard()+'</div>':''}${clFoot}`;
 }
 const clDone=()=>`<section class="card ok" style="margin-bottom:20px"><div class="lbl">Confirmed</div><div class="big" style="font-size:28px">Your plan is confirmed</div><p class="intro" style="margin:0">Confirmed by ${esc(wed.approved_by||'you')} on ${fmtD((wed.approved_at||'').slice(0,10))}. If you need a change, message us and we’ll reopen it.</p></section>`;
@@ -4992,7 +5087,7 @@ function wzOut(v){
 function wzView(){
   clCss();
   const z=ui.wz,v=z.v,S=wzSteps(v),end=z.i>=S.length,s=S[z.i];
-  const top=`<div class="row2" style="align-items:center"><button class="btn" data-a="wzBack">← Back</button><button class="lnk" data-a="wzClose" style="color:var(--mu)">Finish later</button></div><div class="wzp"><i style="width:${Math.round(Math.min(1,(z.i+(end?0:.4))/S.length)*100)}%"></i></div>`;
+  const top=`<div class="row2" style="align-items:center"><button class="btn" data-a="wzBack">Back</button><button class="lnk" data-a="wzClose" style="color:var(--mu)">Finish later</button></div><div class="wzp"><i style="width:${Math.round(Math.min(1,(z.i+(end?0:.4))/S.length)*100)}%"></i></div>`;
   if(end){
     const o=wzOut(v),any=o.m.length||o.d.length||(v.oth==='y'&&v.othT);
     return`${top}<h2 class="wzq">${any?'Here’s your plan':'Nothing filled in yet'}</h2><p class="wzs">${any?'Check it’s right. Tap any line to change it.':'Go back and answer the ones you know. You can leave the rest for later.'}</p>
@@ -5059,7 +5154,7 @@ addEventListener('popstate',e=>{if(!TOKEN||!wed)return;if(ui.wz){wzRead();ui.wz=
 const OWNERHERE=(()=>{try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)&&localStorage.getItem(k))}catch(_){return false}})();
 function termsGate(){
   clCss();const tm=wed.terms,l=Array.isArray(tm.terms)&&tm.terms.length?tm.terms:TERMS;
-  return`${clHead()}<h2>Welcome</h2><p class="intro">Before you start, please read our Terms &amp; Conditions. You only do this once.</p>
+  return`${clHero(1)}<h2 style="margin-top:22px">Welcome</h2><p class="intro">Before you start, please read our terms and conditions. You only do this once.</p>
 <div class="tc bktc" tabindex="0" aria-label="Terms and Conditions">${l.map(x=>`<p>${esc(x)}</p>`).join('')}${String(tm.notes||'').split(/\n+/).filter(x=>x.trim()).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
 ${OWNERHERE?'<p class="intro" style="color:var(--ac)">You’re signed in as Zema Production on this device, so you can’t agree for your client. They’ll see a tick box here.</p><div class="cta"><button class="btn fill" data-a="tmSkip">Continue to their page</button></div>':`<label class="chk bkag" style="margin-top:18px"><input type="checkbox" id="tmc"> I agree to the Terms &amp; Conditions</label><p class="bad" id="tmerr"></p><button class="btn fill" style="width:100%;min-height:56px" data-a="tmAgree">Continue</button>`}${clFoot}`;
 }
@@ -5443,8 +5538,8 @@ ${Object.entries(THEMES).map(([k,v])=>`<button class="or" data-a="themeSet" data
 /* the Cinema and its delivery pages stay dark whatever the theme */
 function cineDark(){
   let on=false;
-  try{on=PKPAGE||!!(TOKEN?wed&&SK_OK(ui.sec)==='del':(ui.view==='cine'||(ui.view==='wed'&&wed&&ui.cine)))}catch(_){}
-  const r=document.documentElement;if(r.classList.contains('noir')!==on){r.classList.toggle('noir',on);applyTheme()}
+  try{on=PKPAGE||!!(TOKEN?true:(ui.view==='cine'||(ui.view==='wed'&&wed&&ui.cine)))}catch(_){}
+  const r=document.documentElement;if(TOKEN){let cin=false;try{cin=!!wed&&!ui.wz&&!(wed.terms&&wed.terms.needed&&!ui.tmSkip)&&SK_OK(ui.sec)==='del'}catch(_){}r.classList.toggle('lux',!cin)}if(r.classList.contains('noir')!==on){r.classList.toggle('noir',on);applyTheme()}
 }
 
 /* ================= Events move to Post-production by themselves once their last day has passed ================= */
