@@ -4885,7 +4885,7 @@ function clCss(){if(document.getElementById('cl-css'))return;const st=document.c
 .bigb.ac{box-shadow:var(--sh),inset 0 0 0 1.5px var(--ac)}
 .bigb b{display:block;font:500 21px/1.25 var(--sans);letter-spacing:-.01em}.bigb small{display:block;margin-top:5px;font:400 14px/1.45 var(--sans);color:var(--mu)}
 .bigb>span{flex:1;min-width:0}.bigb>i{flex:none;font-style:normal;font-size:24px;color:var(--ac)}
-#app .tp select{min-width:0;flex:1 1 0}#app .tp .tpa{flex:1.45 1 0}#qa{padding:18px 16px}
+#app .tp select{min-width:0;flex:1 1 0}#app .tp .tpa{flex:1.45 1 0}#qa{padding:18px 14px}#qa .tp .tpa{flex-grow:1.8}#qa .tp select{padding-left:12px}
 .wzp{height:4px;border-radius:4px;background:var(--line);margin:20px 0 34px;overflow:hidden}.wzp i{display:block;height:100%;background:var(--ac);transition:width .3s}
 .wzq{font:500 27px/1.25 var(--sans);letter-spacing:-.02em;margin:0 0 8px}
 .wzs{color:var(--mu);font-size:15px;line-height:1.5;margin:0 0 24px}
@@ -4946,12 +4946,12 @@ function wzSteps(v){
     if(v.prep==='y'){
       yn('same','Are the bride and groom getting ready in the same place?');
       if(v.same==='y')pl('prepA','Where are you getting ready, and from what time?','','Getting ready','Getting ready');
-      if(v.same==='n'){pl('brideA','Where is the bride getting ready?','','Bride getting ready','Bride getting ready');pl('groomA','Where is the groom getting ready?','','Groom getting ready','Groom getting ready')}
+      if(v.same==='n'){pl('brideA','Where is the bride getting ready, and from what time?','','Bride getting ready','Bride getting ready');pl('groomA','Where is the groom getting ready, and from what time?','','Groom getting ready','Groom getting ready')}
     }
     yn('cer','Is there a church or ceremony?');
     if(v.cer==='y')pl('cerA','Where is the ceremony, and what time does it start?','','Ceremony','Ceremony');
     yn('park','Are you having photos in a park or another special place?');
-    if(v.park==='y')pl('parkA','Where would you like the photos?','Not sure of the place yet? Add what you know, or pick one of our favourites.','Photo location','Couple photos',{ideas:1});
+    if(v.park==='y')pl('parkA','Where would you like the photos, and what time?','Not sure of the place yet? Add what you know, or pick one of our favourites.','Photo location','Couple photos',{ideas:1});
     pl('ven','Where is your venue, and what time do guests arrive?','','Venue','Guests arrive at the venue');
     o.push({k:'mom',t:'mo',q:'What time are these happening?',s:'Fill in the ones you know and leave the rest.',l:WZM});
   }else{
@@ -4959,7 +4959,7 @@ function wzSteps(v){
     if(ch){yn('cer','Is there a church service?');if(v.cer==='y')pl('cerA','Where is the church, and what time does it start?','','Church','Church service');yn('party','Is there a party or lunch after?');if(v.party==='y')pl('ven','Where is the party, and what time does it start?','','Party','Party starts')}
     else pl('ven','Where is it, and what time do we start?','','Main location',/shoot/i.test(ty)?'Photoshoot starts':'Event starts',/shoot/i.test(ty)?{ideas:1}:{});
     yn('two','Is there another location?');
-    if(v.two==='y')pl('twoA','Where is the other location?','','Second location','Second location');
+    if(v.two==='y')pl('twoA','Where is the other location, and what time should we be there?','','Second location','Second location');
     if(!/shoot/i.test(ty))o.push({k:'mom',t:'mo',q:'What time are these happening?',s:'Fill in the ones you know and leave the rest.',l:WZE});
   }
   o.push({k:'end',t:'ti',q:'What time would you like us to finish?',title:'Coverage ends'});
