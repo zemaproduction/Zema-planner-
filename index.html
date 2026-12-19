@@ -2280,7 +2280,7 @@ async function init(){
   if(CTOKEN){document.title='Zema Production · Crew';loadCrewPage();setInterval(()=>{if(!document.hidden)loadCrewPage()},60000);return}
   if(PKPAGE){const r=await loadPk();setApp(pkgView(r.d));colWatch();if(location.hash==='#book')setTimeout(()=>{const e=$('#book');if(e)e.scrollIntoView()},80);return}
   if(FTOKEN){loadFamily();watchFamily();setInterval(()=>{if(!document.hidden)loadFamily()},30000);return}
-  if(TOKEN){ui.sec=QS.get('s')||'overview';setInterval(async()=>{if(document.hidden||!wed||isWed(wed))return;const r=await sb.rpc('shared_timer_get',{p_token:TOKEN});if(r.error)return;const ch=JSON.stringify(r.data)!==JSON.stringify(wed.timer),was=secOff('overview');wed.timer=r.data;if(ch&&!ui.modal&&ui.play==null&&(was||SK_OK(ui.sec)==='overview'))render()},20000);return loadShared()}
+  if(TOKEN){ui.sec=QS.get('s')||'overview';setInterval(async()=>{if(document.hidden||!wed||isWed(wed))return;const r=await sb.rpc('shared_timer_get',{p_token:TOKEN});if(r.error)return;const ch=JSON.stringify(r.data)!==JSON.stringify(wed.timer),was=secOff('overview');wed.timer=r.data;if(ch&&!ui.modal&&ui.play==null&&(was||SK_OK(ui.sec)==='home')&&!ui.wz)render()},20000);return loadShared()}
   const{data}=await sb.auth.getSession();user=data.session?data.session.user:null;
   sb.auth.onAuthStateChange((_e,s)=>{const u=s?s.user:null;if((u&&u.id)!==(user&&user.id)){user=u;wed=null;ui.view='dash';boot()}});
   boot();
@@ -2374,6 +2374,7 @@ async function loadShared(){
   const tr=await sb.rpc('shared_timer_get',{p_token:TOKEN});
   const ag=await sb.rpc('shared_agreement_get',{p_token:TOKEN});
   const agc=await sb.rpc('shared_agreement_custom_get',{p_token:TOKEN});
+  const tmq=await sb.rpc('shared_terms_get',{p_token:TOKEN});
   const sg2=await sb.rpc('shared_selection_get',{p_token:TOKEN});
   const ms=await sb.rpc('shared_messages_get',{p_token:TOKEN});
   const tv=await sb.rpc('shared_travel_get',{p_token:TOKEN});
@@ -2382,7 +2383,7 @@ async function loadShared(){
   const ivx=await ivLoadShared();
   if(!ui.landed){ui.landed=1;if(!QS.get('s')&&dl)ui.sec='del'}
   const m0=mn.error?null:mn.data;if(m0&&m0.settings)inv={...INVDEF,...m0.settings};
-  wed={...data,days:dz.error?[]:(dz.data||[]),msgs:ms.error?null:(ms.data||[]),travel:tv.error||!tv.data?null:{enabled:true,data:tv.data},ideas:li.error?[]:(li.data||[]),sel:sg2.error?null:(sg2.data||null),agr:ag.error?null:(ag.data||null),timer:tr.error?null:tr.data,del:dl,bill:m0||{},pays:m0?(m0.payments||[]):[],money:m0,event_type:(mt.error||!mt.data?data.event_type:mt.data.event_type)||'Wedding',prog:pg.error?null:pg.data,timeline:tl.error?[]:(tl.data||[]),tlErr:!!tl.error,musts:mh.error?[]:(mh.data||[]),mhErr:!!mh.error,party:pt.error?[]:(pt.data||[]),ptErr:!!pt.error,places:lc.error?[]:(lc.data||[]),lcErr:!!lc.error,notes:nt.error||!nt.data?{client_note:'',private_note:''}:nt.data,ntErr:!!nt.error,agrC:agc.error||!agc.data?{}:agc.data,invite:ivx};tsort();lsort();render();
+  wed={...data,terms:tmq.error?null:tmq.data,days:dz.error?[]:(dz.data||[]),msgs:ms.error?null:(ms.data||[]),travel:tv.error||!tv.data?null:{enabled:true,data:tv.data},ideas:li.error?[]:(li.data||[]),sel:sg2.error?null:(sg2.data||null),agr:ag.error?null:(ag.data||null),timer:tr.error?null:tr.data,del:dl,bill:m0||{},pays:m0?(m0.payments||[]):[],money:m0,event_type:(mt.error||!mt.data?data.event_type:mt.data.event_type)||'Wedding',prog:pg.error?null:pg.data,timeline:tl.error?[]:(tl.data||[]),tlErr:!!tl.error,musts:mh.error?[]:(mh.data||[]),mhErr:!!mh.error,party:pt.error?[]:(pt.data||[]),ptErr:!!pt.error,places:lc.error?[]:(lc.data||[]),lcErr:!!lc.error,notes:nt.error||!nt.data?{client_note:'',private_note:''}:nt.data,ntErr:!!nt.error,agrC:agc.error||!agc.data?{}:agc.data,invite:ivx};tsort();lsort();render();
 }
 async function loadFamily(){
   const{data,error}=await sb.rpc('family_get',{p_token:FTOKEN});
@@ -2422,7 +2423,8 @@ function render(){
 /* Section switcher. cl = client view: only the sections that exist are shown */
 const ERR={timeline:'tlErr',musts:'mhErr',party:'ptErr',places:'lcErr',notes:'ntErr'};
 const secOff=k=>k==='rsvp'?!!(TOKEN&&!ivOn()):k==='msg'?!!(TOKEN&&!Array.isArray(wed.msgs)):k==='trav'?false:k==='del'?!!(TOKEN&&!wed.del):k==='pay'||k==='crew'||k==='cost'||k==='gear'?!!TOKEN:k==='overview'?!!(TOKEN&&!wed.prog&&!wed.money&&!(wed.timer&&wed.timer.started_at)&&!wed.sel):!!(ERR[k]&&wed[ERR[k]]);
-const SK_OK=k=>k==='agr'&&TOKEN&&wed.agr?'agr':k==='ideas'&&TOKEN&&wed.ideas&&wed.ideas.length?'ideas':secsFor(wed).some(x=>SK[x]===k)&&!secOff(k)?k:(isWed(wed)?'family':'timeline');
+const SK_CL=k=>k==='plan'||k==='home'?k:k==='media'?(wed.del?'del':'media'):k==='money'||k==='pay'?(wed.money?'money':'home'):k==='agr'?(wed.agr&&wed.agr.signed_at?'agr':'home'):k==='ideas'?(wed.ideas&&wed.ideas.length?'ideas':'plan'):k!=='overview'&&secsFor(wed).some(x=>SK[x]===k)&&!secOff(k)?k:'home';
+const SK_OK=k=>TOKEN?SK_CL(k):k==='agr'&&TOKEN&&wed.agr?'agr':k==='ideas'&&TOKEN&&wed.ideas&&wed.ideas.length?'ideas':secsFor(wed).some(x=>SK[x]===k)&&!secOff(k)?k:(isWed(wed)?'family':'timeline');
 const secNav=cl=>`<nav class="sec">${secsFor(wed).filter(x=>!cl||(SK[x]&&!secOff(SK[x]))).map(x=>SK[x]?`<button class="${ui.sec===SK[x]?'on':''}" data-a="sec" data-k="${SK[x]}">${esc(cl&&x==='Delivery'?'Films & Photos':x)}</button>`:`<span title="Coming soon">${esc(x)}</span>`).join('')}${cl&&wed.agr?`<button class="${ui.sec==='agr'?'on':''}" data-a="sec" data-k="agr">Agreement${wed.agr.signed_at?'':' · to sign'}</button>`:''}${cl&&wed.ideas&&wed.ideas.length?`<button class="${ui.sec==='ideas'?'on':''}" data-a="sec" data-k="ideas">Location ideas</button>`:''}</nav>`;
 function famTl(){
   const a=T();
@@ -2651,7 +2653,7 @@ function standCard(){
   const w=wed,b=w.bill,t=tot(b),paid=sum(Y()),a=w.agr,ec=EC(),acc=ec.filter(x=>(x.status||'accepted')==='accepted').length,wait=ec.filter(x=>x.status==='invited').length,dec=ec.filter(x=>x.status==='declined').length,cost=sum(K()),d=delOf(w.del),nx=t==null?null:planRows(b,paid).find(r=>r.left>0&&r.due);
   const row=(k,label,text,ok)=>`<button class="or" data-a="sec" data-k="${k}"><span style="min-width:0"><span class="lbl" style="display:block;margin-bottom:4px">${label}</span><span style="font-size:15px;color:var(--tx)">${text}</span></span><span style="flex:none;font-size:16px;color:${ok?'var(--ac)':'var(--mu)'}">${ok?'✓':'›'}</span></button>`;
   return`<section class="card stand">
-${row('pay','Agreement',!a?'Not requested yet':a.signed_at?'Signed by '+esc(a.signed_name)+' on '+fmtD(String(a.signed_at).slice(0,10)):'Sent · waiting for the client to sign',!!(a&&a.signed_at))}
+${isFree(wed)?'':row('pay','Terms',a&&a.signed_at?'Agreed by '+esc(a.signed_name)+' on '+fmtD(String(a.signed_at).slice(0,10)):'They’ll tick them when they open their link',!!(a&&a.signed_at))}
 ${row('pay','Payment',t==null?'No price set':paid>=t-0.005?'Paid in full · '+gbp(t):gbp(paid)+' of '+gbp(t)+' paid'+(nx?(nx.due<today()?' · overdue since ':' · next due ')+fmtD(nx.due):''),t!=null&&paid>=t-0.005)}
 ${row('timeline','Client’s plan',w.approval_status==='approved'?'Confirmed by '+esc(w.approved_by||'the client'):'Not confirmed by the client yet',w.approval_status==='approved')}
 ${w.travel&&w.travel.enabled?row('trav','Travel',esc(travTxt(TV()))+(w.travel.seen===false?' · updated by the client':''),travOk(TV())):''}
@@ -2706,11 +2708,11 @@ ${(m.payments||[]).length?`<section class="card" style="margin-bottom:16px"><div
 ${m.invoice_no?`<div class="cta" style="margin-top:0"><button class="btn fill" data-a="viewInv">View invoice ${esc(m.invoice_no)}</button></div>`:''}
 ${(s=>s.an||s.sc||s.acn?`<section class="card" style="margin-bottom:16px"><div class="lbl">How to pay · ${esc(s.pay||'Bank transfer')}</div><p class="ntx">Account name: ${esc(s.an||'')}\nSort code: ${esc(s.sc||'')}\nAccount number: ${esc(s.acn||'')}</p></section>`:'')(inv||INVDEF)}`}
 /* Client overview: what is left to pay, plus post-production progress when shared */
-function clOv(){
-  const p=wed.prog,al=p&&p.album_status;
+function clProg(){
+  const p=wed.prog,al=p&&p.album_status;if(!p)return'';
   const line=(label,v,del)=>`<div class="pg"><div class="row2"><span class="lbl">${label}</span><span>${del?'Delivered':(v||0)+'%'}</span></div><div class="bar" style="margin:12px 0 0"><i style="width:${del?100:(v||0)}%"></i></div></div>`;
-  return clSel()+(isWed(wed)?'':timerCard())+clMoney()+(p?`<section class="card">${line('Photo editing',p.photo_progress,p.photos_delivered)}${line('Film editing',p.video_progress,p.film_delivered)}${al&&al!=='na'?`<div class="pg"><div class="row2"><span class="lbl">Album</span><span>${ALB[al]||ALB.none}</span></div></div>`:''}</section>
-<p class="intro" style="margin-top:16px">Your photographer updates this as your photos and film are edited.</p>`:'')}
+  return`<section class="card">${line('Photo editing',p.photo_progress,p.photos_delivered)}${line('Film editing',p.video_progress,p.film_delivered)}${al&&al!=='na'?`<div class="pg"><div class="row2"><span class="lbl">Album</span><span>${ALB[al]||ALB.none}</span></div></div>`:''}</section>
+<p class="intro" style="margin-top:16px">We update this as your photos and film are edited.</p>`}
 /* ---- Payments and invoice (photographer only; never sent to client or family links) ---- */
 function payMain(){
   if(wed.payErr)return`<h2>Payments</h2><p class="empty">Payments aren’t set up in Supabase yet. Run the payments SQL once, then refresh this page.</p>`;
@@ -2863,7 +2865,7 @@ function depCard(){
 ${a?`<div class="sub" style="margin-top:6px;color:var(--ac)">Requested on ${fmtD(String(a.created_at||'').slice(0,10))}</div>`:''}
 <div class="cta" style="margin-bottom:0"><button class="btn fill" data-a="depReq">${a?'Ask again on WhatsApp':'Request deposit on WhatsApp'}</button></div></section>`}
 function depMsg(amt,by){
-  const s=inv||INVDEF,w=wed,first=String(w.bill.bill_to||w.couple||'').split('\n')[0].trim(),link=location.origin+location.pathname+'?w='+w.share_token+'&s=overview';
+  const s=inv||INVDEF,w=wed,first=String(w.bill.bill_to||w.couple||'').split('\n')[0].trim(),link=location.origin+location.pathname+'?w='+w.share_token+'&s=money';
   const bank=s.an||s.sc||s.acn?`\n\nBank transfer\nAccount name: ${s.an||''}\nSort code: ${s.sc||''}\nAccount number: ${s.acn||''}\nReference: ${w.couple}`:s.pay?'\n\nHow to pay: '+s.pay:'';
   return`Hello ${first}, thank you for choosing ${s.biz||'Zema Production'} for your ${etype(w).toLowerCase()}${w.wedding_date?' on '+fmtD(w.wedding_date):''}.\n\nTo secure your date, please pay the deposit of ${gbp(amt)}${by?' by '+fmtD(by):''}.${bank}\n\nOnce it’s paid, send us a quick message and we’ll confirm your booking. You can see your booking and payment plan here:\n${link}`}
 function openDepReq(){
@@ -2894,7 +2896,7 @@ async function depSend(){
 function shareInv(){
   const b=wed.bill,t=tot(b)||0,paid=sum(Y()),ph=String(b.client_phone||'').replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'44');
   if(!ph)return openInvForm('Add the client’s WhatsApp number, save, then tap Share again.');
-  const link=location.origin+location.pathname+'?w='+wed.share_token+'&s=overview';
+  const link=location.origin+location.pathname+'?w='+wed.share_token+'&s=money';
   const msg=`Hello, here is invoice ${b.invoice_no} from ${(inv||INVDEF).biz||'Zema Production'} for ${wed.couple}.\n\nTotal: ${gbp(t)}\nPaid so far: ${gbp(paid)}\nBalance due: ${gbp(Math.max(0,t-paid))}\n\nYou can view the invoice and save it as a PDF here:\n${link}`;
   window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(msg),'_blank');
   if(!b.invoice_sent)setB({invoice_sent:true,invoice_sent_on:today()});
@@ -3631,7 +3633,7 @@ async function cleanGo(){
 }
 /* ---- Notifications on this device (Web Push). The sender lives in Supabase; this only switches a device on or off. ---- */
 const VAPID_PUB='BFwr351-m0vZ2ujck_gdKx9qew6O0fnTl78GLCsWQSsBlLpW02dd--p8qzPfkdaP9sXddwVpPTlS5wJMBq7MtC4';
-const PUSHK=[['enq','New enquiries and booking requests'],['free','Freelance bookings'],['client','Client notes, confirmed plans, signed agreements, photo selections, travel and reviews'],['crew','Crew accepting or declining'],['morning','Morning summary at 8am']];
+const PUSHK=[['enq','New enquiries and booking requests'],['free','Freelance bookings'],['client','Client notes, confirmed plans, terms agreed, photo selections, travel and reviews'],['crew','Crew accepting or declining'],['morning','Morning summary at 8am']];
 let pushPrefs={};
 const b64uU8=s=>{const t=s.replace(/-/g,'+').replace(/_/g,'/'),b=atob(t+'='.repeat((4-t.length%4)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 async function pushInfo(){
@@ -4217,25 +4219,24 @@ function agrDoc(s,c){
 ${t!=null?`<section class="card" style="margin-top:16px"><div class="lbl" style="margin-bottom:14px">Payment plan</div>${planRows(b,0,s.wedding_date||null).map(x=>`<div class="pg"><div class="row2"><span class="lbl">${x.label}${pTag(x)}</span><span>${gbp(x.amt)}${x.due?' · due '+fmtD(x.due):''}</span></div></div>`).join('')}</section>`:''}
 <h2 style="font-size:20px;margin-top:28px">Terms &amp; Conditions</h2><div class="tc">${terms.map(x=>`<p>${esc(x)}</p>`).join('')}</div>
 ${c.notes?`<h2 style="font-size:20px;margin-top:28px">Additional terms for this booking</h2><div class="tc">${String(c.notes).split(/\n+/).filter(x=>x.trim()).map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}`}
+const agrHow=a=>a.method==='booking form'?'ticked on the booking form':a.method==='client link'?'ticked on their planner link':'signed on their planner link';
 function clAgr(){
-  const a=wed.agr,signed=!!a.signed_at,s=(signed?a.snapshot:a.current)||{};
-  return`<h2>Booking Agreement</h2>
-${signed?`<section class="card ok" style="margin-bottom:16px"><div class="lbl">Signed</div><p class="intro" style="margin:10px 0 0">Signed by ${esc(a.signed_name)} on ${fmtDT(Date.parse(a.signed_at))}. This is the record of what was agreed.</p></section>`:'<p class="intro">Please read the details below. If everything is right, type your full name and tap Sign to confirm your booking.</p>'}
-${agrDoc(s,wed.agrC)}
-<div class="cta" style="margin-top:16px"><button class="btn" data-a="agrPdf">Save as PDF</button></div>
-${signed?'':`<section class="card ok" style="margin-top:20px"><div class="f"><span class="l">Your full name</span><input id="agn" maxlength="120" autocomplete="name"></div><label class="chk" style="color:var(--tx);align-items:flex-start"><input type="checkbox" id="agc" style="flex:none;margin-top:2px"> I have read and agree to the details and the Terms &amp; Conditions above</label><div class="bad" id="agerr"></div><button class="btn fill" style="width:100%" data-a="agrSign">Sign agreement</button></section>`}`}
+  const a=wed.agr;
+  return`<h2>Terms &amp; Conditions</h2><section class="card ok" style="margin-bottom:16px"><div class="lbl">Agreed</div><p class="intro" style="margin:10px 0 0">Agreed by ${esc(a.signed_name)} on ${fmtDT(Date.parse(a.signed_at))}. This is the record of what was agreed.</p></section>
+${agrDoc(a.snapshot||{},wed.agrC)}
+<div class="cta" style="margin-top:16px"><button class="btn" data-a="agrPdf">Save as PDF</button></div>`}
 function agrCard(){
-  if(wed.agrErr)return'';const a=wed.agr,c=wed.agrC||{},ed=!!(c.package||c.services||c.notes||(Array.isArray(c.terms)&&c.terms.length)),eb=wed.agrCErr?'':`<button data-a="agrEdit">Edit agreement</button><button data-a="agrPrev">Preview</button>`;
-  return`<h2>Booking agreement</h2><section class="card">${ed?'<div class="lbl" style="margin-bottom:10px;color:var(--ac)">Edited for this event</div>':''}${!a?`<div class="lbl">Not requested</div><p class="intro" style="margin:10px 0 0">Ask the client to confirm their package, price, payment plan and your terms by typing their name. You both get a dated record.</p><div class="acts"><button data-a="agrReq">Request agreement</button>${eb}</div>`
-:a.signed_at?`<div class="lbl">Signed</div><p class="intro" style="margin:10px 0 0">Signed by ${esc(a.signed_name)} on ${fmtDT(Date.parse(a.signed_at))}.</p><p class="intro" style="margin:8px 0 0;font-size:13px">To change a signed agreement, clear it and ask again. The client then signs the new version.</p><div class="acts"><button data-a="agrView">View what was signed</button><button data-a="agrReset">Clear and ask again</button></div>`
-:`<div class="lbl">Waiting for the client</div><p class="intro" style="margin:10px 0 0">Requested on ${fmtD(String(a.requested_at||'').slice(0,10))}. They sign from the Agreement tab on their link. Changes you make to the price or plan show there until they sign.</p><div class="acts"><button data-a="agrWa">Send on WhatsApp</button><button data-a="agrCopy">Copy link</button>${eb}<button data-a="agrCancel">Cancel request</button></div>`}</section>${wed.agrCErr?'<p class="intro" style="font-size:13px">To edit agreements per event, run the agreement SQL in Supabase once, then refresh.</p>':''}`}
+  if(wed.agrErr)return'';const a=wed.agr,c=wed.agrC||{},ed=!!(c.package||c.services||c.notes||(Array.isArray(c.terms)&&c.terms.length)),fr=isFree(wed);
+  if(fr&&!(a&&a.signed_at))return'';
+  return`<h2>Terms &amp; Conditions</h2><section class="card">${a&&a.signed_at?`<div class="lbl">✓ Agreed</div><p class="intro" style="margin:10px 0 0">${esc(a.signed_name)}, ${agrHow(a)} on ${fmtDT(Date.parse(a.signed_at))}.</p><div class="acts"><button data-a="agrView">View what was agreed</button><button data-a="agrReset">Clear and ask again</button></div>`
+:`${ed?'<div class="lbl" style="margin-bottom:10px;color:var(--ac)">Edited for this event</div>':''}<div class="lbl">Not agreed yet</div><p class="intro" style="margin:10px 0 0">They’ll be asked to tick your terms the first time they open their link. Clients who tick them on the booking form are not asked again.</p>${wed.agrCErr?'':'<div class="acts"><button data-a="agrEdit">Edit terms for this event</button><button data-a="agrPrev">Preview</button></div>'}`}</section>`}
 /* Save the agreement as a PDF: print just the agreement; the print sheet has Save as PDF */
 function agrPdf(s,c,a){
   let pa=document.getElementById('pa');if(!pa){pa=document.createElement('div');pa.id='pa';document.body.appendChild(pa)}
   const signed=a&&a.signed_at;
-  pa.innerHTML=`<div style="font:600 11px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:#8A6D3E">Zema Production</div><h1>Booking Agreement</h1>
-<p style="margin:0 0 18px;color:#5A5A5E">${signed?'Signed by '+esc(a.signed_name)+' on '+fmtDT(Date.parse(a.signed_at)):'Not signed yet · printed '+fmtD(today())}</p>${agrDoc(s,c)}
-${signed?`<div style="margin-top:28px;padding-top:14px;border-top:1px solid rgba(0,0,0,.2);break-inside:avoid"><div style="font:400 26px var(--serif);font-style:italic">${esc(a.signed_name)}</div><div style="color:#5A5A5E;font-size:12px">Signed electronically on ${fmtDT(Date.parse(a.signed_at))} by typing their full name</div></div>`:''}`;
+  pa.innerHTML=`<div style="font:600 11px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:#8A6D3E">Zema Production</div><h1>Booking terms</h1>
+<p style="margin:0 0 18px;color:#5A5A5E">${signed?'Agreed by '+esc(a.signed_name)+' on '+fmtDT(Date.parse(a.signed_at)):'Not agreed yet · printed '+fmtD(today())}</p>${agrDoc(s,c)}
+${signed?`<div style="margin-top:28px;padding-top:14px;border-top:1px solid rgba(0,0,0,.2);break-inside:avoid"><div style="font:400 26px var(--serif);font-style:italic">${esc(a.signed_name)}</div><div style="color:#5A5A5E;font-size:12px">${a.method&&a.method!=='signed'?'Agreed electronically':'Signed electronically'} on ${fmtDT(Date.parse(a.signed_at))}${a.method&&a.method!=='signed'?' by ticking the Terms &amp; Conditions':' by typing their full name'}</div></div>`:''}`;
   const t0=document.title,done=()=>{document.body.classList.remove('pagr');document.title=t0};
   document.title='Booking agreement - '+(s.couple||'Zema Production');document.body.classList.add('pagr');
   addEventListener('afterprint',done,{once:true});setTimeout(()=>window.print(),60);
@@ -4246,7 +4247,7 @@ async function openAgrEdit(){
   if(!pkd){try{const r=await loadPk();pkd=r.d}catch(_){}}
   const c=wed.agrC||{},std=pkd&&pkd.terms.length?pkd.terms:TERMS,terms=Array.isArray(c.terms)&&c.terms.length?c.terms:std;
   ui.modal={type:'agre'};
-  $('#modal').innerHTML=`<div class="ov"><div class="m"><h3>Edit agreement for ${esc(wed.couple)}</h3>
+  $('#modal').innerHTML=`<div class="ov"><div class="m"><h3>Terms for ${esc(wed.couple)}</h3>
 <p class="intro">Changes here apply to this event only. Your standard terms stay the same for everyone else. Leave a box empty to use what is already on the event.</p>
 <div class="f"><span class="l">Package</span><input id="age_p" maxlength="120" value="${esc(c.package||'')}" placeholder="${esc(wed.package||'')}"></div>
 <div class="f"><span class="l">Services</span><input id="age_s" maxlength="240" value="${esc(c.services||'')}" placeholder="${esc(wed.services||'')}"></div>
@@ -4260,7 +4261,6 @@ async function saveAgrC(d){
   if(error){toast(/relation|schema|find the table/i.test(error.message)?'Run the agreement SQL in Supabase first, then refresh.':'Could not save: '+error.message);return false}
   wed.agrC=d;render();return true;
 }
-const agrLink=()=>location.origin+location.pathname+'?w='+wed.share_token+'&s=agr';
 async function setAgr(o){
   const{data,error}=await sb.from('event_agreement').upsert({wedding_id:wed.id,...o}).select().single();
   if(error){toast(/relation|schema|find the table/i.test(error.message)?'Run the latest SQL in Supabase first, then refresh.':'Could not save: '+error.message);return false}
@@ -4837,50 +4837,259 @@ ${ui.sec==='rsvp'?ivSec():ui.sec==='overview'?ovMain():ui.sec==='msg'?msgMain():
 function clFam(lk){
   const a=G(),t=a.reduce((x,g)=>x+g.minutes,0);
   return`<section class="card"><div class="lbl">Photo list</div><div class="big">${a.length} <small>groups · about ${t} mins</small></div></section>
-${lk?'':`<div class="cta"><button class="btn fill" data-a="add">+ Add Group</button><button class="btn pri" data-a="approve">Confirm my plan</button></div>`}
+${lk?'':`<div class="cta"><button class="btn fill" data-a="add">+ Add Group</button></div>`}
 ${tabsHtml()}${listHtml()}
-${lk||!a.length?'':`<div class="cta"><button class="btn pri" data-a="approve">Confirm my plan</button></div>`}`}
+`}
 function clTl(lk){
-  const a=T();
-  return`<section class="card"><div class="lbl">Timeline</div><div class="big">${a.length} <small>moment${a.length==1?'':'s'}</small></div></section>
-${lk?'':`<div class="cta"><button class="btn fill" data-a="addT">+ Add Moment</button><button class="btn" data-a="impV">Upload your plan · PDF or text</button><button class="btn pri" data-a="approve">Confirm my plan</button></div>`}
-${tlList()}${xdTl(lk)}`}
+  clCss();const xd=xdSort(XD());
+  return`${lk?'':`<section class="card" id="qa">${xd.length?`<div class="f"><span class="l">Which day?</span><select id="qad"><option value="">${isWed(wed)?'Wedding day':'Main day'}${wed.wedding_date?' · '+fmtD(wed.wedding_date):''}</option>${xd.map(d=>`<option value="${d.id}" ${ui.qad===d.id?'selected':''}>${esc(d.kind)}${d.day_date?' · '+fmtD(d.day_date):''}</option>`).join('')}</select></div>`:''}
+<div class="f"><span class="l">Time</span>${tpick('qat','')}</div>
+<div class="f"><span class="l">What’s happening?</span><input id="qan" maxlength="200" placeholder="${isWed(wed)?'e.g. Ceremony starts':'e.g. Guests arrive'}"></div>
+<div class="f"><span class="l">Where? (optional)</span><input id="qal" maxlength="200" list="qall" placeholder="e.g. St Mary’s Church, SW1A 1AA"><datalist id="qall">${[...new Set(L().map(x=>[x.name,x.address].filter(Boolean).join(', ')))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+<button class="btn fill" style="width:100%;min-height:54px" data-a="qaAdd">Add to my timeline</button></section>`}
+<h2 style="font-size:22px;margin-top:32px">${T().length?'Your timeline':'Nothing added yet'}</h2>
+${T().length?tlList():lk?'':'<p class="intro">Add the first thing above and it appears here, in time order.</p>'}${xdTl(lk)}`}
+let qaBusy=false;
+async function qaAdd(){
+  if(qaBusy||locked())return;
+  const n=$('#qan').value.trim(),t=($('#qat').value||'').slice(0,5),l=$('#qal').value.trim(),dy=$('#qad')?$('#qad').value:'',tp=document.querySelector('#qa .tp');
+  if(tp.querySelector('.tph').value&&!tp.querySelector('.tpa').value)return toast('Choose AM or PM for the time.');
+  if(!n){$('#qan').classList.add('err');$('#qan').focus();return toast('Write what’s happening.')}
+  qaBusy=true;let e=null;
+  try{
+    if(dy){const d=XD().find(x=>x.id===dy),it=[...(Array.isArray(d.items)?d.items:[]),{t,title:n,loc:l,note:''}],q=await sb.rpc('shared_day_save',{p_token:TOKEN,p_id:dy,p_items:it});e=q.error;if(!e)d.items=it}
+    else{const q=await sb.rpc('shared_timeline_save',{p_token:TOKEN,p_id:null,p_time:t,p_title:n,p_location:l,p_note:''});e=q.error;if(!e&&q.data){wed.timeline.push(q.data);tsort()}}
+  }catch(x){e=x}
+  qaBusy=false;if(e)return toast(e.message||'Could not save. Please try again.');
+  ui.qad=dy;render();toast('Added: '+n);
+}
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-a="qaAdd"]');if(!t||!TOKEN||!wed)return;e.stopPropagation();qaAdd()},true);
 function clMh(lk){
   const a=M();
   return`<section class="card"><div class="lbl">Must-have moments</div><div class="big">${a.length} <small>moment${a.length==1?'':'s'}</small></div></section>
-${lk?'':`<div class="cta"><button class="btn fill" data-a="addM">+ Add Must-Have</button><button class="btn pri" data-a="approve">Confirm my plan</button></div>`}
+${lk?'':`<div class="cta"><button class="btn fill" data-a="addM">+ Add Must-Have</button></div>`}
 ${mhList()}`}
 function clPt(lk){
   const a=P();
   return`<section class="card"><div class="lbl">Wedding party</div><div class="big">${a.length} <small>${a.length==1?'person':'people'}</small></div></section>
-${lk?'':`<div class="cta"><button class="btn fill" data-a="addPt">+ Add Person</button><button class="btn pri" data-a="approve">Confirm my plan</button></div>`}
+${lk?'':`<div class="cta"><button class="btn fill" data-a="addPt">+ Add Person</button></div>`}
 ${ptList()}`}
 function clLc(lk){
   const a=L();
   return`<section class="card"><div class="lbl">Locations</div><div class="big">${a.length} <small>location${a.length==1?'':'s'}</small></div></section>
-${lk?'':`<div class="cta"><button class="btn fill" data-a="addL">+ Add Location</button><button class="btn pri" data-a="approve">Confirm my plan</button></div>`}
+${lk?'':`<div class="cta"><button class="btn fill" data-a="addL">+ Add Location</button></div>`}
 ${lcList()}`}
+/* ================= Client page: one home with three big buttons, a guided plan, and the one-time terms tick ================= */
+function clCss(){if(document.getElementById('cl-css'))return;const st=document.createElement('style');st.id='cl-css';st.textContent=`
+.bigb{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--s);border:1px solid var(--bd);box-shadow:var(--sh);border-radius:20px;padding:22px 20px;margin-top:14px;min-height:96px;cursor:pointer;color:var(--tx)}
+.bigb.ac{box-shadow:var(--sh),inset 0 0 0 1.5px var(--ac)}
+.bigb b{display:block;font:500 21px/1.25 var(--sans);letter-spacing:-.01em}.bigb small{display:block;margin-top:5px;font:400 14px/1.45 var(--sans);color:var(--mu)}
+.bigb>span{flex:1;min-width:0}.bigb>i{flex:none;font-style:normal;font-size:24px;color:var(--ac)}
+#app .tp select{min-width:0;flex:1 1 0}#app .tp .tpa{flex:1.45 1 0}#qa{padding:18px 16px}
+.wzp{height:4px;border-radius:4px;background:var(--line);margin:20px 0 34px;overflow:hidden}.wzp i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.wzq{font:500 27px/1.25 var(--sans);letter-spacing:-.02em;margin:0 0 8px}
+.wzs{color:var(--mu);font-size:15px;line-height:1.5;margin:0 0 24px}
+.wzo{display:grid;gap:10px;margin:22px 0}.wzo .btn{width:100%;min-height:60px;font-size:17px}
+.wzn{display:flex;gap:10px;margin-top:28px}.wzn .btn{flex:1;min-height:54px}
+.wzk{display:block;margin:18px auto 0;background:none;border:0;color:var(--mu);font:500 15px var(--sans);text-decoration:underline;text-underline-offset:4px;padding:10px;cursor:pointer}
+.wzc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.wzc button{border:1px solid var(--line2);background:none;color:var(--tx);border-radius:999px;padding:9px 14px;font:400 14px var(--sans);text-align:left;cursor:pointer}
+.wzm{padding:14px 0;border-top:1px solid var(--line)}.wzm .l{display:block;margin-bottom:8px;font:500 16px var(--sans);color:var(--tx)}
+.wzr{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:15px 0;color:var(--tx);cursor:pointer}
+.wzr>b{flex:0 0 58px;font:500 16px var(--sans);color:var(--ac);font-variant-numeric:tabular-nums}.wzr>span{flex:1;min-width:0;font:500 16px/1.35 var(--sans)}.wzr small{display:block;margin-top:3px;font:400 14px/1.4 var(--sans);color:var(--mu)}.wzr>i{flex:none;font:400 14px var(--sans);color:var(--mu);text-decoration:underline;text-underline-offset:3px}`;document.head.appendChild(st)}
+const CLPLAN=['timeline','places','family','party','musts','notes','ideas'];
+const clHead=()=>`<div class="brand">${brand(wed)}</div><h1>${esc(wed.couple)}</h1><div class="meta">${dm(wed)}</div>${xdHead()}`;
+const clNav=k=>{const p=CLPLAN.includes(k);return`<div class="top2" style="margin-bottom:18px"><button class="btn" data-a="sec" data-k="${p?'plan':'home'}">← ${p?'Plan your day':'Home'}</button></div>`};
+const clFoot='<footer><span>Private link · Zema Production</span></footer>';
+const plN=(n,a,b)=>n+' '+(n===1?a:b);
+const bigB=(k,t,s,ac)=>`<button class="bigb ${ac?'ac':''}" data-a="sec" data-k="${k}"><span><b>${t}</b><small>${s}</small></span><i>›</i></button>`;
+const clHas=()=>T().length+L().length+XD().reduce((n,d)=>n+(Array.isArray(d.items)?d.items.length:0),0);
+function clHome(){
+  clCss();
+  const w=wed,lk=locked(),m=w.money,n=clHas(),tm=w.timer&&w.timer.started_at&&!w.timer.ended_at,un=(w.msgs||[]).filter(x=>x.who==='studio').length;
+  let ps='See what’s paid and what’s left';
+  if(m&&tot(m)!=null){const paid=sum(m.payments||[]),left=Math.max(0,tot(m)-paid),r=planRows(m,paid).find(x=>x.left>0);ps=left?gbp(left)+' left to pay'+(r&&r.due?' · next '+gbp(r.left)+' by '+fmtD(r.due):''):'Paid in full. Thank you'}
+  const p=w.prog,fs=w.del?'Ready to watch and download':w.sel&&!w.sel.done_at?'Your photos are ready for you to choose':p&&(p.photo_progress||p.video_progress)?'We’re editing · tap to see progress':'They’ll appear here after your day';
+  const rows=[['msg','Updates &amp; questions',un?plN(un,'update','updates')+' from us':'Leave us a note'],['rsvp','Invitation','Your digital invitation and replies'],['trav','Travel','Flights and hotel for your team']].filter(([k])=>k==='trav'?!!(w.travel&&w.travel.enabled):!secOff(k));
+  if(w.agr&&w.agr.signed_at)rows.push(['agr','Terms &amp; Conditions','Agreed on '+fmtD(String(w.agr.signed_at).slice(0,10))]);
+  return`${clHead()}
+${tm&&!isWed(w)?'<div style="margin-top:22px">'+timerCard()+'</div>':''}
+<div style="margin-top:26px">${bigB('plan',isWed(w)?'Plan your day':'Plan your event',lk?'✓ Confirmed. We have everything we need':n?plN(T().length,'moment','moments')+' and '+plN(L().length,'location','locations')+' so far':'Start here · takes about 5 minutes',!n&&!lk)}
+${m?bigB('money','Payments',ps):''}
+${bigB('media','Photos &amp; films',fs,w.del||(w.sel&&!w.sel.done_at))}</div>
+${rows.length?`<section class="card stand" style="margin-top:26px">${rows.map(([k,t,s])=>`<button class="or" data-a="sec" data-k="${k}"><span><span class="nm" style="display:block;font-size:17px">${t}</span><span class="sub" style="display:block;text-align:left">${s}</span></span><span style="color:var(--mu)">›</span></button>`).join('')}</section>`:''}
+${!tm&&!isWed(w)&&w.timer&&w.timer.started_at?'<div style="margin-top:22px">'+timerCard()+'</div>':''}${clFoot}`;
+}
+const clDone=()=>`<section class="card ok" style="margin-bottom:20px"><div class="lbl">Confirmed</div><div class="big" style="font-size:28px">Your plan is confirmed</div><p class="intro" style="margin:0">Confirmed by ${esc(wed.approved_by||'you')} on ${fmtD((wed.approved_at||'').slice(0,10))}. If you need a change, message us and we’ll reopen it.</p></section>`;
+function clPlan(){
+  clCss();
+  const w=wed,lk=locked(),n=clHas(),iw=isWed(w),nt=(w.notes&&w.notes.client_note||'').trim(),
+    R=[['timeline','Timeline',plN(T().length,'moment','moments')],['places','Locations',plN(L().length,'location','locations')],...(iw?[['family','Family &amp; friends photos',plN(G().length,'group','groups')],['party','Key people',plN(P().length,'person','people')]]:[]),['musts','Must-have shots',plN(M().length,'shot','shots')],['notes','Notes for us',nt?'Added':'Nothing yet'],...(w.ideas&&w.ideas.length?[['ideas','Photo location ideas','Our favourite places']]:[])].filter(([k])=>k==='ideas'||!secOff(k));
+  return`${clNav('plan')}${clHead()}
+<h2>${iw?'Plan your day':'Plan your event'}</h2>
+${lk?clDone():`<p class="intro">${n?'Want to change something or add more? Pick whichever is easier.':'How would you like to add your plan? Pick whichever is easier for you.'}</p>
+<button class="bigb ${n?'':'ac'}" data-a="wzStart"><span><b>${n?'Answer the questions again':'Guide me step by step'}</b><small>${n?'Your last answers are kept. Nothing is added twice':'A few easy questions, one at a time. We build the plan for you'}</small></span><i>›</i></button>
+<button class="bigb" data-a="impV"><span><b>Upload my plan</b><small>Already have it? Upload the PDF, or paste it as text</small></span><i>›</i></button>
+<button class="bigb" data-a="sec" data-k="timeline"><span><b>Add it myself</b><small>Just the time, what’s happening and where</small></span><i>›</i></button>`}
+<h2 style="font-size:22px;margin-top:36px">${n||lk?'Your plan so far':'Everything in your plan'}</h2>
+<section class="card stand">${R.map(([k,t,s])=>`<button class="or" data-a="sec" data-k="${k}"><span class="nm" style="font-size:17px">${t}</span><span class="sub">${s} ›</span></button>`).join('')}</section>
+${!lk&&(n||G().length)?`<div class="cta"><button class="btn fill" data-a="approve">Everything’s ready · confirm my plan</button></div><p class="intro" style="font-size:13px">Only confirm when you’re happy with it. You can come back and finish it later, it saves as you go.</p>`:''}${clFoot}`;
+}
+function clMedia(){const p=clProg(),s=clSel();return`${clNav('media')}${clHead()}<h2>Photos &amp; films</h2>${s}${p||(s?'':'<p class="intro">Your photos and films will appear here once they’re ready. We’ll send you a message when they are.</p>')}${clFoot}`}
+
+/* ---- Guided plan: one question per screen. Answers are kept on this phone until they are saved to the plan. ---- */
+const wzKey='zemaWz:'+(TOKEN||'');
+const WZM=['Couple’s entrance','Dinner','Speeches','Cake cutting','First dance'],WZE=['Guests arrive','Speeches','Cake cutting','Dancing'];
+function wzSteps(v){
+  const o=[],ty=etype(wed),yn=(k,q,s)=>o.push({k,t:'yn',q,s}),pl=(k,q,s,lab,title,x)=>o.push({k,t:'pl',q,s,lab,title,...x});
+  if(isWed(wed)){
+    yn('prep','Are we capturing you getting ready?');
+    if(v.prep==='y'){
+      yn('same','Are the bride and groom getting ready in the same place?');
+      if(v.same==='y')pl('prepA','Where are you getting ready, and from what time?','','Getting ready','Getting ready');
+      if(v.same==='n'){pl('brideA','Where is the bride getting ready?','','Bride getting ready','Bride getting ready');pl('groomA','Where is the groom getting ready?','','Groom getting ready','Groom getting ready')}
+    }
+    yn('cer','Is there a church or ceremony?');
+    if(v.cer==='y')pl('cerA','Where is the ceremony, and what time does it start?','','Ceremony','Ceremony');
+    yn('park','Are you having photos in a park or another special place?');
+    if(v.park==='y')pl('parkA','Where would you like the photos?','Not sure of the place yet? Add what you know, or pick one of our favourites.','Photo location','Couple photos',{ideas:1});
+    pl('ven','Where is your venue, and what time do guests arrive?','','Venue','Guests arrive at the venue');
+    o.push({k:'mom',t:'mo',q:'What time are these happening?',s:'Fill in the ones you know and leave the rest.',l:WZM});
+  }else{
+    const ch=/christening|baptism/i.test(ty);
+    if(ch){yn('cer','Is there a church service?');if(v.cer==='y')pl('cerA','Where is the church, and what time does it start?','','Church','Church service');yn('party','Is there a party or lunch after?');if(v.party==='y')pl('ven','Where is the party, and what time does it start?','','Party','Party starts')}
+    else pl('ven','Where is it, and what time do we start?','','Main location',/shoot/i.test(ty)?'Photoshoot starts':'Event starts',/shoot/i.test(ty)?{ideas:1}:{});
+    yn('two','Is there another location?');
+    if(v.two==='y')pl('twoA','Where is the other location?','','Second location','Second location');
+    if(!/shoot/i.test(ty))o.push({k:'mom',t:'mo',q:'What time are these happening?',s:'Fill in the ones you know and leave the rest.',l:WZE});
+  }
+  o.push({k:'end',t:'ti',q:'What time would you like us to finish?',title:'Coverage ends'});
+  XD().forEach(d=>pl('d_'+d.id,'Where is your '+d.kind+', and what time does it start?',d.day_date?fmtD(d.day_date):'',d.kind,d.kind+' starts',{day:d.id,kind:d.kind}));
+  if(isWed(wed)&&!XD().length){yn('oth','Is there another day, like Mels or Hammawiti?');if(v.oth==='y')o.push({k:'othT',t:'tx',q:'Tell us about the other day',s:'The date, the place and rough times. We’ll message you about it.'})}
+  return o;
+}
+const wzSave=()=>{try{localStorage.setItem(wzKey,JSON.stringify(ui.wz.v))}catch(_){}};
+function wzStart(){if(locked())return;let v={};try{v=JSON.parse(localStorage.getItem(wzKey)||'{}')||{}}catch(_){}ui.wz={v,i:0};history.pushState({wz:1},'');render();scrollTo(0,0)}
+/* what the answers turn into */
+function wzOut(v){
+  const m=[],p=[],d=[];
+  wzSteps(v).forEach((s,i)=>{
+    const a=v[s.k];
+    if(s.t==='pl'&&a&&(a.a||a.n||a.t)){
+      const ad=[a.n,a.a].filter(Boolean).join(', ');
+      if(s.day)d.push({i,id:s.day,kind:s.kind,t:a.t||'',title:s.title,loc:ad});
+      else{m.push({i,time:a.t||'',title:s.title,location:ad});if(ad)p.push({i,name:s.lab,address:ad,time:a.t||''})}
+    }
+    if(s.t==='mo'&&a){s.l.forEach(n=>{if(a[n])m.push({i,time:a[n],title:n,location:''})});(a._x||[]).forEach(x=>{if(x&&x.n)m.push({i,time:x.t||'',title:x.n,location:''})})}
+    if(s.t==='ti'&&a)m.push({i,time:a,title:s.title,location:''});
+  });
+  return{m:tlOrd(m,'time'),p,d};
+}
+function wzView(){
+  clCss();
+  const z=ui.wz,v=z.v,S=wzSteps(v),end=z.i>=S.length,s=S[z.i];
+  const top=`<div class="row2" style="align-items:center"><button class="btn" data-a="wzBack">← Back</button><button class="lnk" data-a="wzClose" style="color:var(--mu)">Finish later</button></div><div class="wzp"><i style="width:${Math.round(Math.min(1,(z.i+(end?0:.4))/S.length)*100)}%"></i></div>`;
+  if(end){
+    const o=wzOut(v),any=o.m.length||o.d.length||(v.oth==='y'&&v.othT);
+    return`${top}<h2 class="wzq">${any?'Here’s your plan':'Nothing filled in yet'}</h2><p class="wzs">${any?'Check it’s right. Tap any line to change it.':'Go back and answer the ones you know. You can leave the rest for later.'}</p>
+${o.m.map(x=>`<button class="wzr" data-a="wzGo" data-i="${x.i}"><b>${esc(x.time||'—')}</b><span>${esc(x.title)}${x.location?`<small>${esc(x.location)}</small>`:''}${x.time?'':'<small>No time yet</small>'}</span><i>Change</i></button>`).join('')}
+${o.d.map(x=>`<button class="wzr" data-a="wzGo" data-i="${x.i}"><b>${esc(x.t||'—')}</b><span>${esc(x.title)}${x.loc?`<small>${esc(x.loc)}</small>`:''}</span><i>Change</i></button>`).join('')}
+${v.oth==='y'&&v.othT?`<button class="wzr" data-a="wzGo" data-i="${S.findIndex(x=>x.k==='othT')}"><b>+</b><span>Another day<small>${esc(v.othT)}</small></span><i>Change</i></button>`:''}
+${any?'<div class="cta"><button class="btn fill" style="min-height:58px;font-size:17px" data-a="wzDone">Save my plan</button></div><p class="bad" id="wzerr"></p>':''}`;
+  }
+  const a=v[s.k],h=`${top}<h2 class="wzq">${esc(s.q)}</h2>${s.s?`<p class="wzs">${esc(s.s)}</p>`:'<div style="height:14px"></div>'}`,nx=`<div class="wzn"><button class="btn fill" data-a="wzNext">Next</button></div><button class="wzk" data-a="wzSkip">Not sure yet, skip</button>`;
+  if(s.t==='yn')return`${h}<div class="wzo"><button class="btn ${a==='y'?'fill':''}" data-a="wzYn" data-k="y">Yes</button><button class="btn ${a==='n'?'fill':''}" data-a="wzYn" data-k="n">No</button></div><button class="wzk" data-a="wzSkip">Not sure yet, skip</button>`;
+  if(s.t==='ti')return`${h}<div class="f">${tpick('wzt',a||'')}</div>${nx}`;
+  if(s.t==='tx')return`${h}<div class="f"><textarea id="wzx" rows="5" maxlength="900" placeholder="e.g. Hammawiti on Sunday 23 May, 2pm, at my aunt’s house in Croydon">${esc(a||'')}</textarea></div>${nx}`;
+  if(s.t==='mo'){const b=a||{},x=b._x||[];return`${h}${s.l.map((n,i)=>`<div class="wzm"><span class="l">${esc(n)}</span><div class="f" style="margin:0">${tpick('wzm'+i,b[n]||'')}</div></div>`).join('')}${[0,1].map(i=>`<div class="wzm"><span class="l">Something else</span><div class="f" style="margin-bottom:8px"><input id="wzxn${i}" maxlength="120" placeholder="e.g. Traditional dancing" value="${esc((x[i]||{}).n||'')}"></div><div class="f" style="margin:0">${tpick('wzxt'+i,(x[i]||{}).t||'')}</div></div>`).join('')}${nx}`}
+  const b=a||{},seen=new Set(),ch=[...L().map(x=>({n:'',a:x.address||x.name})),...wzOut(v).p.map(x=>({n:'',a:x.address})),...(s.ideas&&wed.ideas?wed.ideas.map(x=>({n:x.name,a:x.area||''})):[])].filter(x=>{const k=(x.n+x.a).toLowerCase();if(!k||seen.has(k)||(x.a===[b.n,b.a].filter(Boolean).join(', ')))return false;seen.add(k);return true}).slice(0,8);ui.wz.ch=ch;
+  return`${h}<div class="f"><span class="l">Time</span>${tpick('wzt',b.t||'')}</div>
+<div class="f"><span class="l">Address and postcode</span><input id="wza" maxlength="240" autocomplete="street-address" placeholder="e.g. 12 High Street, London SW1A 1AA" value="${esc(b.a||'')}"></div>
+<div class="f"><span class="l">Name of the place (optional)</span><input id="wzn" maxlength="80" placeholder="e.g. St Mary’s Church, Hilton hotel" value="${esc(b.n||'')}"></div>
+${ch.length?`<div class="sub" style="margin:0 0 10px">Or tap one to use it</div><div class="wzc">${ch.map((x,i)=>`<button data-a="wzCh" data-i="${i}">${esc([x.n,x.a].filter(Boolean).join(' · '))}</button>`).join('')}</div>`:''}${nx}`;
+}
+function wzRead(){
+  const z=ui.wz;if(!z)return;const s=wzSteps(z.v)[z.i];if(!s)return;const q=i=>{const e=document.getElementById(i);return e?e.value.trim():''};
+  if(s.t==='pl'&&document.getElementById('wza'))z.v[s.k]={t:q('wzt'),a:q('wza'),n:q('wzn')};
+  else if(s.t==='ti'&&document.getElementById('wzt'))z.v[s.k]=q('wzt');
+  else if(s.t==='tx'&&document.getElementById('wzx'))z.v[s.k]=q('wzx');
+  else if(s.t==='mo'&&document.getElementById('wzm0')){const b={_x:[]};s.l.forEach((n,i)=>{const t=q('wzm'+i);if(t)b[n]=t});[0,1].forEach(i=>{const n=q('wzxn'+i);if(n)b._x.push({n,t:q('wzxt'+i)})});z.v[s.k]=b}
+  wzSave();
+}
+const wzHalf=()=>[...document.querySelectorAll('#app .tp')].some(t=>t.querySelector('.tph').value&&!t.querySelector('.tpa').value);
+const wzTo=i=>{const z=ui.wz;z.i=Math.max(0,i);render();scrollTo(0,0)};
+/* after changing one line from the summary, go straight back to the summary once nothing new needs asking */
+function wzFwd(){const z=ui.wz,S=wzSteps(z.v);if(z.back){const un=S.findIndex((s,i)=>i>z.i&&z.v[s.k]===undefined);z.back=un>=0;return wzTo(un>=0?un:S.length)}wzTo(z.i+1)}
+async function wzClick(a,t){
+  const z=ui.wz;
+  if(a==='wzStart')return wzStart();
+  if(!z)return;
+  const s=wzSteps(z.v)[z.i];
+  if(a==='wzYn'){z.v[s.k]=t.dataset.k;wzSave();return wzFwd()}
+  if(a==='wzNext'){if(wzHalf())return toast('Choose AM or PM for the time.');wzRead();return wzFwd()}
+  if(a==='wzSkip'){z.v[s.k]=s.t==='yn'||s.t==='ti'||s.t==='tx'?'':{};wzSave();return wzFwd()}
+  if(a==='wzBack'){wzRead();z.back=false;if(z.i===0){ui.wz=null;render();return scrollTo(0,0)}return wzTo(z.i-1)}
+  if(a==='wzClose'){wzRead();ui.wz=null;render();scrollTo(0,0);return toast('Your answers are kept on this phone. Come back any time.')}
+  if(a==='wzGo'){z.back=true;return wzTo(+t.dataset.i)}
+  if(a==='wzCh'){const c=(z.ch||[])[+t.dataset.i];if(c){const A=document.getElementById('wza'),N=document.getElementById('wzn');A.value=c.a;N.value=c.n;wzRead()}return}
+  if(a==='wzDone')return wzDone(t);
+}
+async function wzDone(btn){
+  if(btn.disabled)return;btn.disabled=true;btn.textContent='Saving…';
+  const v=ui.wz.v,o=wzOut(v),bad=m=>{btn.disabled=false;btn.textContent='Save my plan';const e=document.getElementById('wzerr');if(e)e.textContent=m||'Could not save. Please try again.'},nz=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  /* an address already on their list under another name is not added a second time */
+  const pl=o.p.filter(x=>!L().some(l=>nz(l.address)===nz(x.address)&&nz(l.name)!==nz(x.name)));
+  try{
+    const r=await sb.rpc('shared_plan_save',{p_token:TOKEN,p_moments:o.m.map(({time,title,location})=>({time,title,location})),p_places:pl.map(({name,address,time})=>({name,address,time}))});if(r.error)return bad(r.error.message);
+    for(const x of o.d){const d=XD().find(y=>y.id===x.id);if(!d)continue;const it=(Array.isArray(d.items)?d.items:[]).filter(y=>String(y.title).toLowerCase()!==x.title.toLowerCase()),q=await sb.rpc('shared_day_save',{p_token:TOKEN,p_id:d.id,p_items:[...it,{t:x.t,title:x.title,loc:x.loc,note:''}]});if(q.error)return bad(q.error.message)}
+    if(v.oth==='y'&&v.othT&&v.othT.length>1&&v._sent!==v.othT){const q=await sb.rpc('shared_message_add',{p_token:TOKEN,p_body:'We’re planning another day as well: '+v.othT});if(q.error)return bad(q.error.message);v._sent=v.othT;wzSave()}
+  }catch(_){return bad()}
+  ui.wz=null;ui.sec='plan';await loadShared();scrollTo(0,0);toast('Saved. Your plan is ready to check.');
+}
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-a^="wz"]');if(!t||!TOKEN||!wed)return;e.stopPropagation();wzClick(t.dataset.a,t)},true);
+document.addEventListener('change',()=>{if(TOKEN&&ui.wz)setTimeout(()=>{if(ui.wz)wzRead()},0)});
+/* the phone's back button moves inside the page instead of leaving it */
+addEventListener('popstate',e=>{if(!TOKEN||!wed)return;if(ui.wz){wzRead();ui.wz=null}else ui.sec=(e.state&&e.state.sec)||'home';closeM();render();scrollTo(0,0)});
+
+/* ---- Terms: one tick, once, only for clients who didn't tick them on the booking form ---- */
+const OWNERHERE=(()=>{try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)&&localStorage.getItem(k))}catch(_){return false}})();
+function termsGate(){
+  clCss();const tm=wed.terms,l=Array.isArray(tm.terms)&&tm.terms.length?tm.terms:TERMS;
+  return`${clHead()}<h2>Welcome</h2><p class="intro">Before you start, please read our Terms &amp; Conditions. You only do this once.</p>
+<div class="tc bktc" tabindex="0" aria-label="Terms and Conditions">${l.map(x=>`<p>${esc(x)}</p>`).join('')}${String(tm.notes||'').split(/\n+/).filter(x=>x.trim()).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+${OWNERHERE?'<p class="intro" style="color:var(--ac)">You’re signed in as Zema Production on this device, so you can’t agree for your client. They’ll see a tick box here.</p><div class="cta"><button class="btn fill" data-a="tmSkip">Continue to their page</button></div>':`<label class="chk bkag" style="margin-top:18px"><input type="checkbox" id="tmc"> I agree to the Terms &amp; Conditions</label><p class="bad" id="tmerr"></p><button class="btn fill" style="width:100%;min-height:56px" data-a="tmAgree">Continue</button>`}${clFoot}`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target&&e.target.closest&&e.target.closest('[data-a="tmAgree"],[data-a="tmSkip"]');if(!t||!TOKEN||!wed)return;e.stopPropagation();
+  if(t.dataset.a==='tmSkip'){ui.tmSkip=1;render();return scrollTo(0,0)}
+  const er=document.getElementById('tmerr');if(!document.getElementById('tmc').checked){er.textContent='Please tick the box first.';return}
+  t.disabled=true;const{error}=await sb.rpc('shared_terms_agree',{p_token:TOKEN});
+  if(error){t.disabled=false;er.textContent=error.message||'Could not save. Please try again.';return}
+  await loadShared();scrollTo(0,0);
+},true);
+
 function clientView(){
   const w=wed,lk=locked(),sec=SK_OK(ui.sec);
-  if(sec==='agr')return`<div class="brand">${brand(w)}</div><h1>${esc(w.couple)}</h1><div class="meta">${dm(w)}</div>${xdHead()}${secNav(1)}${clAgr()}<footer><span>Private link · Zema Production</span></footer>`;
-  if(sec==='rsvp')return`<div class="brand">${brand(w)}</div><h1>${esc(w.couple)}</h1><div class="meta">${dm(w)}</div>${xdHead()}${secNav(1)}${ivSec()}<footer><span>Private link · Zema Production</span></footer>`;
-  if(sec==='msg'||sec==='trav'||sec==='ideas')return`<div class="brand">${brand(w)}</div><h1>${esc(w.couple)}</h1><div class="meta">${dm(w)}</div>${xdHead()}${secNav(1)}${sec==='msg'?clMsg():sec==='trav'?clTrav():clIdeas(lk)}<footer><span>Private link · Zema Production</span></footer>`;
-  if(sec==='del')return`${secNav(1)}<div style="height:20px"></div>${cineBody()}<footer><span>Private link · Zema Production</span></footer>`;
-  const H={overview:'Your Overview',timeline:isWed(w)?'Your Wedding Day Timeline':'Your Event Timeline',family:'Your Family &amp; Friends Photo List',musts:'Your Must-Have Moments',party:'Your Wedding Party',places:'Your Locations',notes:'Your Notes'};
-  const I={timeline:isWed(w)?'Add the key moments of your day with their times, such as getting ready, the ceremony, family photos and the first dance. They sort themselves by time.':'Add the key moments of your event with their times, such as when guests arrive, the cake and any speeches. They sort themselves by time.',
+  if(ui.wz&&!lk)return wzView();
+  if(w.terms&&w.terms.needed&&!ui.tmSkip)return termsGate();
+  if(sec==='home')return clHome();
+  if(sec==='plan')return clPlan();
+  if(sec==='media')return clMedia();
+  if(sec==='money')return clNav('money')+clHead()+'<h2>Payments</h2>'+clMoney()+clFoot;
+  if(sec==='agr')return`${clNav(sec)}${clHead()}${clAgr()}<footer><span>Private link · Zema Production</span></footer>`;
+  if(sec==='rsvp')return`${clNav(sec)}${clHead()}${ivSec()}<footer><span>Private link · Zema Production</span></footer>`;
+  if(sec==='msg'||sec==='trav'||sec==='ideas')return`${clNav(sec)}${clHead()}${sec==='msg'?clMsg():sec==='trav'?clTrav():clIdeas(lk)}<footer><span>Private link · Zema Production</span></footer>`;
+  if(sec==='del')return`${clNav(sec)}${cineBody()}<footer><span>Private link · Zema Production</span></footer>`;
+  const H={timeline:isWed(w)?'Your Wedding Day Timeline':'Your Event Timeline',family:'Your Family &amp; Friends Photo List',musts:'Your Must-Have Moments',party:'Your Wedding Party',places:'Your Locations',notes:'Your Notes'};
+  const I={timeline:'Add one thing at a time. They go in order by themselves.',
 family:'Add the groups you’d like photographed, and put them in the order you’d like. Your photographer will work through this list on the day.',
 musts:'Tell your photographer the moments and shots you don’t want missed: a detail, a person, a surprise. Family and friends can’t see this list.',
 party:'Add the key people of your day with their role and a phone number, such as your Maid of Honour, Best Man, parents and coordinator. Your photographer uses this to know who’s who and who to call. Family and friends can’t see this list.',
 places:isWed(w)?'Add each place your photographer needs to be: where you’re getting ready, the ceremony, the reception and any photo spots. Include the full address with postcode, the time to arrive, and anything useful about parking or access. Family and friends can’t see this list.':'Add each place your photographer needs to be for your event. Include the full address with postcode, the time to arrive, and anything useful about parking or access.',
 notes:'Tell your photographer anything that doesn’t fit elsewhere: traditions or cultural moments, family sensitivities, surprises, things you love or want to avoid. Family and friends can’t see this.'};
-  return`<div class="brand">${brand(w)}</div>
-<h1>${esc(w.couple)}</h1><div class="meta">${dm(w)}</div>${xdHead()}
-${secNav(1)}
+  return`${clNav(sec)}${clHead()}
 <h2>${H[sec]}</h2>
-${sec==='overview'?'':lk?`<section class="card ok" style="margin-bottom:20px"><div class="lbl">Confirmed</div><div class="big" style="font-size:28px">Your plan is confirmed</div>
-<p class="intro" style="margin:0">Confirmed by ${esc(w.approved_by||'you')} on ${fmtD((w.approved_at||'').slice(0,10))}. Your photographer will use your plan on the day. If you need a change, please contact your photographer and they can reopen it.</p></section>`
-:`<p class="intro">${I[sec]} When you’re happy with your whole plan, tap “Confirm my plan”.</p>`}
-${sec==='overview'?clOv():sec==='timeline'?clTl(lk):sec==='musts'?clMh(lk):sec==='party'?clPt(lk):sec==='places'?clLc(lk):sec==='notes'?clNt(lk):clFam(lk)}
+${lk?clDone():`<p class="intro">${I[sec]}</p>`}
+${sec==='timeline'?clTl(lk):sec==='musts'?clMh(lk):sec==='party'?clPt(lk):sec==='places'?clLc(lk):sec==='notes'?clNt(lk):clFam(lk)}
 <footer><span>Private link · changes save automatically</span></footer>`}
 function dayFam(){
   const s=stats();
@@ -5508,7 +5717,7 @@ document.addEventListener('click',async e=>{
   else if(a==='doApprove'&&TOKEN)doApprove();
   else if(a==='reopen'&&!TOKEN)ask('Reopen this plan so the couple can edit it again?',async()=>{const{error}=await sb.from('weddings').update({approval_status:'draft',approved_at:null,approved_by:null}).eq('id',wed.id);if(error)return toast('Could not reopen: '+error.message);Object.assign(wed,{approval_status:'draft',approved_at:null,approved_by:null});render()});
   else if(a==='tab'){ui.tab=t.dataset.k;render()}
-  else if(a==='sec'){const top=!ui.day&&ui.sec==='overview';ui.sec=t.dataset.k;render();if(top)scrollTo(0,0);if(ui.sec==='msg')msgSeen();if(ui.sec==='trav')travSeen()}
+  else if(a==='sec'){const top=!ui.day&&ui.sec==='overview';ui.sec=t.dataset.k;render();if(TOKEN)history.pushState({sec:ui.sec},'');if(top||TOKEN)scrollTo(0,0);if(ui.sec==='msg')msgSeen();if(ui.sec==='trav')travSeen()}
   else if(a==='tog'&&!TOKEN){g.done=!g.done;render();run(sb.from('photo_groups').update({done:g.done}).eq('id',id))}
   else if(a==='togT'&&!TOKEN&&ti){ti.done=!ti.done;render();run(sb.from('timeline_items').update({done:ti.done}).eq('id',id))}
   else if(a==='up'||a==='down')move(id,a==='up'?-1:1);
@@ -5712,19 +5921,14 @@ document.addEventListener('click',async e=>{
   else if(a==='finOpen'&&!TOKEN)openFin(id);
   else if(a==='finSave'&&!TOKEN)finSave();
   else if(a==='delCost'&&!TOKEN)ask('Delete this cost?',()=>{wed.costs=K().filter(x=>x.id!==id);render();run(sb.from('event_costs').delete().eq('id',id))});
-  else if(a==='payRem'&&!TOKEN){const w=weds.find(x=>x.id===id),d=t.dataset.d,late=d<today();window.open('https://wa.me/'+waNum(B(w).client_phone)+'?text='+encodeURIComponent(`Hello, a reminder from Zema Production: your ${String(t.dataset.l).toLowerCase()} of ${gbp(t.dataset.v)} for ${w.couple} ${late?'was due on':'is due on'} ${fmtD(d)}.\n\nYou can see the details and how to pay here:\n${location.origin+location.pathname}?w=${w.share_token}&s=overview`),'_blank')}
-  else if(a==='agrReq'&&!TOKEN){if(wed.bill.price==null)return toast('Set the price on this tab first, so the agreement shows it.');setAgr({requested_at:new Date().toISOString(),signed_name:null,signed_at:null,snapshot:null})}
-  else if(a==='agrReset'&&!TOKEN)ask('Clear the signed agreement and ask the client to sign again? The current signature is removed.',()=>setAgr({requested_at:new Date().toISOString(),signed_name:null,signed_at:null,snapshot:null}));
-  else if(a==='agrCancel'&&!TOKEN)ask('Cancel the agreement request?',async()=>{const{error}=await sb.from('event_agreement').delete().eq('wedding_id',wed.id);if(error)return toast('Could not save: '+error.message);wed.agr=null;render()});
-  else if(a==='agrWa'&&!TOKEN)window.open('https://wa.me/'+waNum(wed.bill.client_phone)+'?text='+encodeURIComponent(`Hello, here is your booking agreement with Zema Production for ${wed.couple}. Please read it and sign to confirm your booking:\n${agrLink()}`),'_blank');
-  else if(a==='agrCopy'&&!TOKEN){const u=agrLink();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Agreement link copied'),()=>prompt('Copy this link:',u))}
-  else if(a==='agrEdit'&&!TOKEN){if(wed.agr&&wed.agr.signed_at)return toast('Clear the signed agreement first, then edit it.');openAgrEdit()}
+  else if(a==='payRem'&&!TOKEN){const w=weds.find(x=>x.id===id),d=t.dataset.d,late=d<today();window.open('https://wa.me/'+waNum(B(w).client_phone)+'?text='+encodeURIComponent(`Hello, a reminder from Zema Production: your ${String(t.dataset.l).toLowerCase()} of ${gbp(t.dataset.v)} for ${w.couple} ${late?'was due on':'is due on'} ${fmtD(d)}.\n\nYou can see the details and how to pay here:\n${location.origin+location.pathname}?w=${w.share_token}&s=money`),'_blank')}
+  else if(a==='agrReset'&&!TOKEN)ask('Clear this and ask the client to tick your terms again next time they open their link? The current record is removed.',()=>setAgr({requested_at:new Date().toISOString(),signed_name:null,signed_at:null,snapshot:null,method:'signed'}));
+  else if(a==='agrEdit'&&!TOKEN){if(wed.agr&&wed.agr.signed_at)return toast('They have already agreed. Clear it first, then edit.');openAgrEdit()}
   else if(a==='agrStd'&&!TOKEN){const el=$('#age_t');if(el)el.value=(pkd&&pkd.terms.length?pkd.terms:TERMS).join('\n')}
   else if(a==='agrSave'&&!TOKEN){const std=(pkd&&pkd.terms.length?pkd.terms:TERMS).join('\n'),tv=$('#age_t').value.split('\n').map(x=>x.trim()).filter(Boolean),d={package:$('#age_p').value.trim(),services:$('#age_s').value.trim(),notes:$('#age_n').value.trim(),terms:tv.join('\n')===std.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')?[]:tv};Object.keys(d).forEach(k=>{if(!d[k]||(Array.isArray(d[k])&&!d[k].length))delete d[k]});if(await saveAgrC(d)){closeM();toast(wed.agr&&wed.agr.requested_at?'Saved. The client sees the new version on their link.':'Saved')}}
   else if(a==='agrPdf'){const g=wed.agr;if(TOKEN){if(!g)return;agrPdf((g.signed_at?g.snapshot:g.current)||{},wed.agrC,g)}else if(g&&g.signed_at)agrPdf(g.snapshot||{},wed.agrC,g);else{if(!pkd){try{const r=await loadPk();pkd=r.d}catch(_){}}agrPdf(agrNow(),wed.agrC,null)}}
   else if(a==='agrPrev'&&!TOKEN){if(!pkd){try{const r=await loadPk();pkd=r.d}catch(_){}}ui.modal={type:'agrv'};$('#modal').innerHTML=`<div class="ov"><div class="m"><h3>Agreement preview</h3><p class="intro">This is what the client sees for ${esc(wed.couple)}.</p>${agrDoc(agrNow(),wed.agrC)}<div class="bt" style="margin-top:16px"><button class="btn" data-a="agrPdf">Save as PDF</button><button class="btn" data-a="close">Close</button></div></div></div>`}
-  else if(a==='agrView'&&!TOKEN){ui.modal={type:'agrv'};$('#modal').innerHTML=`<div class="ov"><div class="m"><h3>Signed agreement</h3><p class="intro">Signed by ${esc(wed.agr.signed_name)} on ${fmtDT(Date.parse(wed.agr.signed_at))}.</p>${agrDoc(wed.agr.snapshot||{},wed.agrC)}<div class="bt" style="margin-top:16px"><button class="btn" data-a="agrPdf">Save as PDF</button><button class="btn" data-a="close">Close</button></div></div></div>`}
-  else if(a==='agrSign'&&TOKEN){const n=$('#agn').value.trim(),er=m=>{$('#agerr').textContent=m};if(n.length<3)return er('Please type your full name.');if(!$('#agc').checked)return er('Please tick the box to agree.');er('Saving…');const{error}=await sb.rpc('shared_agreement_sign',{p_token:TOKEN,p_name:n});if(error)return er(error.message||'Could not save. Please try again.');await loadShared();scrollTo(0,0);toast('Thank you. Your agreement is signed.')}
+  else if(a==='agrView'&&!TOKEN){ui.modal={type:'agrv'};$('#modal').innerHTML=`<div class="ov"><div class="m"><h3>What was agreed</h3><p class="intro">Agreed by ${esc(wed.agr.signed_name)} on ${fmtDT(Date.parse(wed.agr.signed_at))}.</p>${agrDoc(wed.agr.snapshot||{},wed.agrC)}<div class="bt" style="margin-top:16px"><button class="btn" data-a="agrPdf">Save as PDF</button><button class="btn" data-a="close">Close</button></div></div></div>`}
   else if(a==='revV'&&!TOKEN){ui.view='rev';render();scrollTo(0,0)}
   else if(a==='addRev'&&!TOKEN)openRevForm();
   else if(a==='editRev'&&!TOKEN)openRevForm(id);
@@ -5767,7 +5971,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.id==='pw'&&e.key==='Enter')login();
   if(e.key==='Escape'&&ui.modal)closeM();
 });
-const canReload=()=>!ui.modal&&ui.play==null&&!PKPAGE&&!IPAGE&&!ZPAGE&&!EQPAGE&&!LOCPAGE&&!RVTOKEN&&!DTOKEN&&ui.view!=='pkgs'&&(CPTOKEN?cph:CTOKEN?cw:(TOKEN||FTOKEN)?wed:user);
+const canReload=()=>!ui.modal&&!ui.wz&&ui.play==null&&!PKPAGE&&!IPAGE&&!ZPAGE&&!EQPAGE&&!LOCPAGE&&!RVTOKEN&&!DTOKEN&&ui.view!=='pkgs'&&(CPTOKEN?cph:CTOKEN?cw:(TOKEN||FTOKEN)?wed:user);
 let hidAt=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hidAt=Date.now();return}
