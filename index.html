@@ -2918,6 +2918,18 @@ async function saveSet(){
 /* ---- Crew: second shooters. Photographer manages; each shooter has a private read-only link (?c=) ---- */
 const EC=()=>wed.crew||[];
 const cName=x=>(x.crew&&x.crew.name)||'Crew member';
+/* the dates a crew member actually works: main day and/or extra days, with the weekday, in date order */
+const cDay=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long'})+' '+fmtD(d):'Date to be confirmed';
+const c12=t=>{const m=/^(\d{2}):(\d{2})/.exec(t||'');return m?((+m[1]%12)||12)+':'+m[2]+(+m[1]<12?'am':'pm'):t||''};
+const cWork=(main,date,days)=>[...(main===false?[]:[{d:date,n:(days||[]).length?'main day':''}]),...(days||[]).map(x=>({d:x.day_date,n:x.kind,s:x.start_time,p:[x.venue,x.address].filter(Boolean).join(', ')||((tlOrd((Array.isArray(x.items)?x.items:[]).slice(),'t').find(i=>i.loc)||{}).loc||'')}))].sort((a,b)=>String(a.d||'9999').localeCompare(String(b.d||'9999')));
+const cWhen=l=>l.map(x=>cDay(x.d)+(x.n?' ('+x.n+')':''));
+/* "Here are your details" message: only the days this person is on */
+function ecDetails(x){
+  const all=XD(),l=cWork(x.main_day,wed.wedding_date,all.filter(d=>Array.isArray(x.day_ids)&&x.day_ids.includes(d.id))).map(y=>y.n===''&&all.length?{...y,n:'main day'}:y),one=l.length===1,ok=x.status!=='invited'&&x.status!=='declined',ct=c12(x.call_time);
+  const pl=L().find(p=>p.name||p.address),mp=pl?[pl.name,pl.address].filter(Boolean).join(', '):'';
+  const b=l.map(y=>[cDay(y.d)+(y.n?' ('+y.n+')':''),one&&ct?'Call time: '+ct:y.s?'Starts: '+c12(y.s):'',ok&&('p' in y?y.p:mp)?'Location: '+('p' in y?y.p:mp):''].filter(Boolean).join('\n'));
+  return`Hi ${cName(x)}, here are your details for ${wed.couple}:\n\n${b.join('\n\n')}${!one&&ct?'\n\nCall time: '+ct:''}${x.role?'\n\nRole: '+x.role:''}\n\nYour plan and to-do list are here:\n${cLink(x)}`;
+}
 const cLink=x=>location.origin+location.pathname+'?c='+x.token;
 const waNum=p=>String(p||'').replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'44');
 async function loadCrewPage(){
@@ -2928,10 +2940,10 @@ async function loadCrewPage(){
 function crewView(){
   if(cw.status==='invited'||cw.status==='declined')return crewInvite();
   const d=cw,e=d.event||{},tk=Array.isArray(d.tasks)?d.tasks:[],tl=tlOrd((d.timeline||[]).slice(),'at_time'),pl=d.places||[],pp=d.party||[],mh=d.musts||[];
-  return`${cpBack(d)}<div class="brand">ZEMA PRODUCTION · CREW</div><h1>${esc(e.couple||'')}</h1><div class="meta">${esc(e.event_type||'Event')} · ${fmtD(e.wedding_date)}${e.city?' · '+esc(e.city):''}</div>
+  return`${cpBack(d)}<div class="brand">ZEMA PRODUCTION · CREW</div><h1>${esc(e.couple||'')}</h1><div class="meta">${esc(e.event_type||'Event')}${d.main!==false&&e.city?' · '+esc(e.city):''}<br>${cWhen(cWork(d.main,e.wedding_date,d.days)).map(esc).join('<br>')}</div>
 <section class="card ok" style="margin-top:24px"><div class="lbl">${esc(d.name||'Crew')}${d.role?' · '+esc(d.role):''}</div>${d.call_time?`<div class="num" style="font-size:30px;margin-bottom:6px">${esc(d.call_time)}</div><div class="sub" style="margin:0">Your call time</div>`:''}${d.brief?`<p class="ntx" style="margin-top:14px">${esc(d.brief)}</p>`:''}</section>
 ${travCrewCard(d.travel)}
-${Array.isArray(d.days)&&d.days.length?'<p class="intro" style="margin-top:18px">'+(d.main===false?'You are booked for these days only, not the main day: ':'You are also booked for: ')+esc(xdShort(d.days).replace(/\+ /g,''))+'. Details are at the bottom of this page.</p>':''}
+${Array.isArray(d.days)&&d.days.length?'<p class="intro" style="margin-top:18px">'+(d.main===false?'You are booked for this only, not the main day: ':'You are also booked for: ')+esc(xdShort(d.days).replace(/\+ /g,''))+'. Details are at the bottom of this page.</p>':''}
 ${tk.length?`<h2>Your to-do list</h2><div>${tk.map((x,i)=>`<button class="dr ${x.done?'done':''}" data-a="ctask" data-i="${i}"><span class="ck">${x.done?'✓':''}</span><span class="dt"><b style="font-size:20px">${esc(x.t)}</b></span></button>`).join('')}</div>`:''}
 ${tl.length?`<h2>Timeline</h2>${tl.map(x=>`<div class="fr tl ${x.done?'d':''}"><div class="tm">${esc(x.at_time||'—')}</div><div><div class="nm">${esc(x.title)}</div>${x.location?`<div class="sub">${esc(x.location)}</div>`:''}${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div></div>`).join('')}`:''}
 ${pl.length?`<h2>Locations</h2><div>${pl.map(x=>{const b=`<span class="dt"><b style="font-size:20px">${x.arrive_time?`<span class="tn">${esc(x.arrive_time)}</span>`:''}${esc(x.name)}</b>${x.address?`<small>${esc(x.address)}</small><small class="live">Tap for directions</small>`:''}${x.note?`<em>${esc(x.note)}</em>`:''}</span>`;return x.address?`<a class="dr" href="${esc(mapUrl(x.address))}" target="_blank" rel="noopener">${b}</a>`:`<div class="dr" style="cursor:default">${b}</div>`}).join('')}</div>`:''}
@@ -2954,8 +2966,9 @@ function crewHomeView(){
   const d=cph,jobs=d.jobs||[],oth=d.other||[],td=today(),sum=(l,f)=>l.filter(f).reduce((a,k)=>a+Number(k.amount||0),0);
   const all=[...jobs.flatMap(j=>j.pay||[]),...oth],owed=sum(all,k=>!k.paid),paid=sum(all,k=>k.paid);
   const payLine=l=>{if(!l||!l.length)return'';const o=sum(l,k=>!k.paid),p=sum(l,k=>k.paid),last=l.filter(k=>k.paid&&k.paid_on).map(k=>k.paid_on).sort().pop();return`<small style="color:var(--tx)">Your pay: ${gbp(o+p)}${o&&p?' · '+gbp(p)+' paid, '+gbp(o)+' still to pay':o?' · still to pay':' · paid'+(last?' on '+fmtD(last):'')}</small>`};
-  const row=j=>`<a class="dr" href="?c=${esc(j.token)}"><span class="dt"><b style="font-size:20px">${esc(j.couple||j.event_type||'Event')}</b><small>${j.main===false?'Not the main day':fmtD(j.date)}${j.couple&&j.event_type?' · '+esc(j.event_type):''}${j.city?' · '+esc(j.city):''}</small><small>${esc(j.role||'Crew')}${j.call_time?' · call time '+esc(j.call_time):''}</small>${Array.isArray(j.days)&&j.days.length?`<small>${esc(xdShort(j.days))}</small>`:''}${payLine(j.pay)}<small class="live">${j.status==='invited'?'Tap to accept or decline':'Tap to open'}</small></span></a>`;
-  const ask=jobs.filter(j=>j.status==='invited'&&(!j.date||j.date>=td)),acc=jobs.filter(j=>j.status==='accepted'),up=acc.filter(j=>!j.date||j.date>=td),past=acc.filter(j=>j.date&&j.date<td).reverse();
+  const row=j=>`<a class="dr" href="?c=${esc(j.token)}"><span class="dt"><b style="font-size:20px">${esc(j.couple||j.event_type||'Event')}</b><small>${cWhen(cWork(j.main,j.date,j.days)).map(esc).join('<br>')}</small><small>${esc([j.couple?j.event_type:'',j.main===false?'':j.city].filter(Boolean).join(' · '))}</small><small>${esc(j.role||'Crew')}${j.call_time?' · call time '+esc(j.call_time):''}</small>${payLine(j.pay)}<small class="live">${j.status==='invited'?'Tap to accept or decline':'Tap to open'}</small></span></a>`;
+  const ds=j=>cWork(j.main,j.date,j.days).map(x=>x.d||'9999'),fut=j=>{const l=ds(j);return!l.length||l.some(x=>x>=td)},nx=j=>ds(j).find(x=>x>=td)||'9999',lst=j=>ds(j).pop()||'';
+  const ask=jobs.filter(j=>j.status==='invited'&&fut(j)).sort((a,b)=>nx(a).localeCompare(nx(b))),acc=jobs.filter(j=>j.status==='accepted'),up=acc.filter(fut).sort((a,b)=>nx(a).localeCompare(nx(b))),past=acc.filter(j=>!fut(j)).sort((a,b)=>lst(b).localeCompare(lst(a)));
   return`<div class="brand">ZEMA PRODUCTION · CREW</div><h1>${esc(d.name||'Crew')}</h1><div class="meta">${d.role?esc(d.role)+' · ':''}Your jobs with Zema Production</div>
 <section class="card ok" style="margin-top:24px"><div class="lbl">Still to be paid to you</div><div class="num" style="font-size:30px;margin-bottom:6px">${gbp(owed)}</div><div class="sub" style="margin:0">${gbp(paid)} paid so far · ${past.length} past job${past.length==1?'':'s'} · ${up.length} coming up</div></section>
 ${ask.length?`<h2>Waiting for your answer</h2><div>${ask.map(row).join('')}</div>`:''}
@@ -3080,7 +3093,9 @@ ${ctpl.length?`<div class="f"><span class="l">Start from a template</span><selec
 <div class="f"><span class="l">Their to-do list · one task per line${inv?' (shown after they accept)':''}</span><textarea id="ek" rows="5" maxlength="2000" placeholder="Groom getting ready&#10;Guests arriving&#10;Second angle for the ceremony">${esc((Array.isArray(d.tasks)?d.tasks:[]).map(t=>t.t).join('\n'))}</textarea></div>
 <div class="bt"><button class="btn" data-a="close">Cancel</button><button class="btn fill" data-a="saveEc">${!x&&invite?'Save and open WhatsApp':'Save'}</button></div></div></div>`;
 }
-async function saveEc(){
+let ecSaving=false;
+async function saveEc(){if(ecSaving)return;ecSaving=true;try{await saveEc0()}finally{ecSaving=false}}
+async function saveEc0(){
   const id=ui.modal.id,invite=ui.modal.invite,x=id?EC().find(y=>y.id===id):null,old=x&&Array.isArray(x.tasks)?x.tasks:[];
   const tasks=$('#ek').value.split('\n').map(t=>t.trim()).filter(Boolean).map(t=>({t,done:!!(old.find(o=>o.t===t)||{}).done}));
   const o={role:$('#er').value.trim(),call_time:($('#et').value||'').slice(0,5),brief:$('#eb').value.trim(),tasks,...(XD().length?{day_ids:[...document.querySelectorAll('.edk:checked')].map(e=>e.value).filter(v=>v!=='main'),main_day:!!document.querySelector('.edk[value="main"]:checked')}:{})},cid=id?null:$('#ec').value;
@@ -3103,7 +3118,7 @@ async function saveEc(){
 }
 function crewInvite(){
   const d=cw,e=d.event||{},dec=d.status==='declined',row=(a,b)=>b?`<div class="row2" style="margin-top:8px"><span>${a}</span><span style="color:var(--tx)">${esc(b)}</span></div>`:'';
-  return`${cpBack(d)}<div class="brand">ZEMA PRODUCTION · CREW</div><h1>${dec?'You declined this job':'Are you available?'}</h1><div class="meta">${esc(e.event_type||'Event')} · ${fmtD(e.wedding_date)}</div>
+  return`${cpBack(d)}<div class="brand">ZEMA PRODUCTION · CREW</div><h1>${dec?'You declined this job':'Are you available?'}</h1><div class="meta">${esc(e.event_type||'Event')}<br>${cWhen(cWork(d.main,e.wedding_date,d.days)).map(esc).join('<br>')}</div>
 <section class="card ok" style="margin-top:24px"><div class="lbl">${esc(d.name||'')}</div>
 ${d.main===false?'':row('Date',fmtD(e.wedding_date))}${row('Call time',d.call_time)}${row('Area',e.city)}${row('Role',d.role)}${row(d.main===false?'Asked for':'Also asked for',xdShort(d.days).replace(/\+ /g,''))}
 ${d.brief?`<p class="ntx" style="margin-top:16px">${esc(d.brief)}</p>`:''}
@@ -5531,7 +5546,7 @@ document.addEventListener('click',async e=>{
   else if(a==='saveEc'&&!TOKEN)saveEc();
   else if(a==='delEc'&&!TOKEN)ask('Remove this person from the event? Their link stops working.',()=>{wed.crew=EC().filter(x=>x.id!==id);render();run(sb.from('event_crew').delete().eq('id',id))});
   else if(a==='copyEc'&&!TOKEN){const x=EC().find(y=>y.id===id),u=cLink(x);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Crew link copied'),()=>prompt('Copy this link:',u))}
-  else if(a==='waEc'&&!TOKEN){const x=EC().find(y=>y.id===id),ph=waNum(x.crew&&x.crew.phone);if(!ph)return toast('Add a phone number for this person in your crew list first.');window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(`Hi ${cName(x)}, here are your details for ${wed.couple} on ${fmtD(wed.wedding_date)}: timeline, locations and your to-do list.\n${cLink(x)}`),'_blank')}
+  else if(a==='waEc'&&!TOKEN){const x=EC().find(y=>y.id===id),ph=waNum(x.crew&&x.crew.phone);if(!ph)return toast('Add a phone number for this person in your crew list first.');window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(ecDetails(x)),'_blank')}
   else if(a==='ctask'&&CTOKEN&&cw){const i=+t.dataset.i,k=cw.tasks[i];if(k){k.done=!k.done;setApp(crewView());const{error}=await sb.rpc('crew_task_set',{p_token:CTOKEN,p_index:i,p_done:k.done});if(error){k.done=!k.done;setApp(crewView());toast('Could not save. Check your connection.')}}}
   else if(a==='bkPick'){bk.done=false;bk.fail=false;if(t.dataset.t)bk.v.event_type=t.dataset.t;bk.step=bk.v.event_type?1:0;if(bk.v.event_type){const o=bkPkgs().find(x=>x.split(' · ')[0]===t.dataset.p);if(o){bk.v.package=o;bk.step=2}}else bk.want=t.dataset.p;bkDraw(1)}
   else if(a==='bkSet'){const q=bkAct()[bk.step];bk.v[q.k]=t.dataset.v;if(q.k==='event_type'){const o=bk.want&&bkPkgs().find(x=>x.split(' · ')[0]===bk.want);bk.v.package=o||'';bk.want=null}bkNext()}
