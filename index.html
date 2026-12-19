@@ -2965,7 +2965,7 @@ async function loadCrewHome(){
 function crewHomeView(){
   const d=cph,jobs=d.jobs||[],oth=d.other||[],td=today(),sum=(l,f)=>l.filter(f).reduce((a,k)=>a+Number(k.amount||0),0);
   const all=[...jobs.flatMap(j=>j.pay||[]),...oth],owed=sum(all,k=>!k.paid),paid=sum(all,k=>k.paid);
-  const payLine=l=>{if(!l||!l.length)return'';const o=sum(l,k=>!k.paid),p=sum(l,k=>k.paid),last=l.filter(k=>k.paid&&k.paid_on).map(k=>k.paid_on).sort().pop();return`<small style="color:var(--tx)">Your pay: ${gbp(o+p)}${o&&p?' · '+gbp(p)+' paid, '+gbp(o)+' still to pay':o?' · still to pay':' · paid'+(last?' on '+fmtD(last):'')}</small>`};
+  const payLine=l=>{if(!l||!l.length)return'';const op=l.filter(kOpen),o=sum(l,k=>!k.paid),p=sum(l,k=>k.paid);if(op.length){const x=[...new Set(op.map(k=>gbp(k.rate)+' an hour'))].join(', ');return`<small style="color:var(--tx)">Your pay: ${x}, minimum ${CMIN} hours · total worked out after the job${o+p?' · plus '+gbp(o+p)+(o?' of which '+gbp(o)+' still to pay':' paid'):''}</small>`}const last=l.filter(k=>k.paid&&k.paid_on).map(k=>k.paid_on).sort().pop();return`<small style="color:var(--tx)">Your pay: ${gbp(o+p)}${o&&p?' · '+gbp(p)+' paid, '+gbp(o)+' still to pay':o?' · still to pay':' · paid'+(last?' on '+fmtD(last):'')}</small>`};
   const row=j=>`<a class="dr" href="?c=${esc(j.token)}"><span class="dt"><b style="font-size:20px">${esc(j.couple||j.event_type||'Event')}</b><small>${cWhen(cWork(j.main,j.date,j.days)).map(esc).join('<br>')}</small><small>${esc([j.couple?j.event_type:'',j.main===false?'':j.city].filter(Boolean).join(' · '))}</small><small>${esc(j.role||'Crew')}${j.call_time?' · call time '+esc(j.call_time):''}</small>${payLine(j.pay)}<small class="live">${j.status==='invited'?'Tap to accept or decline':'Tap to open'}</small></span></a>`;
   const ds=j=>cWork(j.main,j.date,j.days).map(x=>x.d||'9999'),fut=j=>{const l=ds(j);return!l.length||l.some(x=>x>=td)},nx=j=>ds(j).find(x=>x>=td)||'9999',lst=j=>ds(j).pop()||'';
   const ask=jobs.filter(j=>j.status==='invited'&&fut(j)).sort((a,b)=>nx(a).localeCompare(nx(b))),acc=jobs.filter(j=>j.status==='accepted'),up=acc.filter(fut).sort((a,b)=>nx(a).localeCompare(nx(b))),past=acc.filter(j=>!fut(j)).sort((a,b)=>lst(b).localeCompare(lst(a)));
@@ -2974,7 +2974,7 @@ function crewHomeView(){
 ${ask.length?`<h2>Waiting for your answer</h2><div>${ask.map(row).join('')}</div>`:''}
 <h2>Coming up</h2>${up.length?`<div>${up.map(row).join('')}</div>`:'<p class="empty">No jobs booked at the moment.</p>'}
 ${past.length?`<h2>Past jobs</h2><div>${past.map(row).join('')}</div>`:''}
-${oth.length?`<h2>Other pay</h2>${oth.map(k=>`<div class="fr"><div class="nm">${esc(k.couple||k.event_type||'Event')} · ${gbp(k.amount)}</div><div class="sub">${fmtD(k.date)}${k.label?' · '+esc(k.label):''}</div><div class="note">${k.paid?'Paid'+(k.paid_on?' on '+fmtD(k.paid_on):''):'Still to pay'}</div></div>`).join('')}`:''}
+${oth.length?`<h2>Other pay</h2>${oth.map(k=>`<div class="fr"><div class="nm">${esc(k.couple||k.event_type||'Event')} · ${kAmt(k)}</div><div class="sub">${fmtD(k.date)}${k.label?' · '+esc(k.label):''}</div><div class="note">${k.paid?'Paid'+(k.paid_on?' on '+fmtD(k.paid_on):''):'Still to pay'}</div></div>`).join('')}`:''}
 ${cpTip()}
 <footer><span>Private crew link · Zema Production · updates every minute</span></footer>`}
 function crewListView(){
@@ -3044,12 +3044,14 @@ ${x.brief?`<div class="note fam" style="font-style:normal">${esc(x.brief)}</div>
 /* Crew form: which days they work, with hours and pay for each. Pay is saved as a Crew cost for that day. */
 const ecKeys=()=>[{k:'main',n:'Main day',l:'Main day'+(wed.wedding_date?' · '+fmtD(wed.wedding_date):'')},...xdSort(XD()).map(d=>({k:d.id,n:d.kind,l:d.kind+(d.day_date?' · '+fmtD(d.day_date):'')}))];
 const ecCost=(cid,k)=>cid?K().find(c=>c.crew_id===cid&&(c.day_ref===k||(k==='main'&&!c.day_ref))):null;
+/* a fixed total, rather than hours x rate */
+const kFix=c=>Number(c.amount)>0&&!(Number(c.hours)>0&&Math.round(c.hours*c.rate*100)===Math.round(c.amount*100));
 function ecDays(x){
   const multi=XD().length>0,cid=x?x.crew_id:null,num=v=>v==null?'':esc(String(Number(v)));
   return`<div class="f"><span class="l">${multi?'Which date(s) are they working? Tick one or more, then add hours and pay':'Date · '+esc(fmtD(wed.wedding_date))+' · hours and pay'}</span>${ecKeys().map(y=>{const on=y.k==='main'?(!x||x.main_day!==false):!!(x&&Array.isArray(x.day_ids)&&x.day_ids.includes(y.k)),c=ecCost(cid,y.k);
 return`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">${multi?`<label style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" class="edk" value="${y.k}" style="width:22px;height:22px" ${on?'checked':''}> ${esc(y.l)}</label>`:''}
-<div style="display:flex;gap:10px;margin-top:${multi?10:0}px"><input class="eph" data-k="${y.k}" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Hours" value="${c?num(c.hours):''}"><input class="epa" data-k="${y.k}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Pay in £" value="${c?num(c.amount):''}"></div>${c&&c.paid?'<div class="sub" style="margin-top:6px">Already marked as paid</div>':''}</div>`}).join('')}
-<p class="sub" style="text-transform:none;letter-spacing:0;margin-top:12px">The pay is saved on the Costs tab and shows on their personal page. Leave it empty if you have not agreed it yet.</p></div>`}
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:${multi?10:0}px"><input class="eph" data-k="${y.k}" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Hours" value="${c?num(c.hours):''}"><input class="epr" data-k="${y.k}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="£ an hour" value="${c?(kFix(c)?'':num(c.rate)):!x||!on?CRATE:''}"><input class="epa" data-k="${y.k}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="or total £" value="${c&&kFix(c)?num(c.amount):''}"></div>${c&&c.paid?'<div class="sub" style="margin-top:6px">Already marked as paid</div>':''}</div>`}).join('')}
+<p class="sub" style="text-transform:none;letter-spacing:0;margin-top:12px">The pay is saved on the Costs tab and shows on their personal page. Everyone starts at £20 an hour with a 5 hour minimum. Change the rate, or clear it and type a total instead. Leave the hours empty: you finalise the total after the job.</p></div>`}
 /* Add a crew member to an event from the Crew list: pick the event, then the date(s) in the crew form */
 function evDates(w){const l=xdSort(daysAll.filter(d=>d.wedding_id===w.id));return[fmtD(w.wedding_date)+(l.length?' (main day)':''),...l.map(d=>(d.day_date?fmtD(d.day_date):'Date to be confirmed')+' ('+d.kind+')')]}
 function evLast(w){return[w.wedding_date,...daysAll.filter(d=>d.wedding_id===w.id).map(d=>d.day_date)].filter(Boolean).sort().pop()||''}
@@ -3099,7 +3101,8 @@ async function saveEc0(){
   const id=ui.modal.id,invite=ui.modal.invite,x=id?EC().find(y=>y.id===id):null,old=x&&Array.isArray(x.tasks)?x.tasks:[];
   const tasks=$('#ek').value.split('\n').map(t=>t.trim()).filter(Boolean).map(t=>({t,done:!!(old.find(o=>o.t===t)||{}).done}));
   const o={role:$('#er').value.trim(),call_time:($('#et').value||'').slice(0,5),brief:$('#eb').value.trim(),tasks,...(XD().length?{day_ids:[...document.querySelectorAll('.edk:checked')].map(e=>e.value).filter(v=>v!=='main'),main_day:!!document.querySelector('.edk[value="main"]:checked')}:{})},cid=id?null:$('#ec').value;
-  const multi=XD().length>0,pay=ecKeys().map(y=>({...y,on:multi?(y.k==='main'?o.main_day:o.day_ids.includes(y.k)):true,h:parseFloat((document.querySelector('.eph[data-k="'+y.k+'"]')||{}).value),a:parseFloat((document.querySelector('.epa[data-k="'+y.k+'"]')||{}).value)}));
+  const multi=XD().length>0,pay=ecKeys().map(y=>({...y,on:multi?(y.k==='main'?o.main_day:o.day_ids.includes(y.k)):true,h:parseFloat((document.querySelector('.eph[data-k="'+y.k+'"]')||{}).value),r:parseFloat((document.querySelector('.epr[data-k="'+y.k+'"]')||{}).value),a:parseFloat((document.querySelector('.epa[data-k="'+y.k+'"]')||{}).value)}));
+  if(pay.some(y=>y.on&&y.r>0&&y.a>0))return toast('Use £ an hour or a total, not both.');
   if(XD().length&&!o.main_day&&!o.day_ids.length)return toast('Tick at least one day for them.');
   const win=invite?window.open('','_blank'):null;
   const r=id?await sb.from('event_crew').update(o).eq('id',id).select('*, crew(name,phone)').single():await sb.from('event_crew').insert({...o,wedding_id:wed.id,crew_id:cid,...(invite?{status:'invited'}:{})}).select('*, crew(name,phone)').single();
@@ -3107,11 +3110,13 @@ async function saveEc0(){
   closeM();
   for(const y of pay){
     const ex=ecCost(r.data.crew_id,y.k);
-    if(y.on&&y.a>0){
-      const c={category:'Crew',label:cName(r.data)+(multi?' · '+y.n:''),amount:Math.round(y.a*100)/100,hours:y.h>0?y.h:null,rate:y.h>0?Math.round(y.a/y.h*100)/100:null,crew_id:r.data.crew_id,day_ref:y.k};
+    if(ex&&ex.paid)continue;
+    if(y.on&&(y.a>0||y.r>0)){
+      if(y.r>0&&y.h>0&&!(ex&&Number(ex.hours)===y.h&&Number(ex.rate)===y.r))y.h=kPaidH(y.h);
+      const c={category:'Crew',label:cName(r.data)+(multi?' · '+y.n:''),amount:y.r>0?(y.h>0?Math.round(y.h*y.r*100)/100:0):Math.round(y.a*100)/100,hours:y.h>0?y.h:null,rate:y.r>0?y.r:y.h>0?Math.round(y.a/y.h*100)/100:null,crew_id:r.data.crew_id,day_ref:y.k};
       const q=ex?await sb.from('event_costs').update(c).eq('id',ex.id):await sb.from('event_costs').insert({...c,wedding_id:wed.id});
       if(q.error){toast(/column|schema/i.test(q.error.message)?'Crew saved, but not the pay. Run the extra days SQL in Supabase first, then save again.':'Crew saved, but not the pay: '+q.error.message);break}
-    }else if(ex&&!ex.paid)await sb.from('event_costs').delete().eq('id',ex.id);
+    }else if(ex)await sb.from('event_costs').delete().eq('id',ex.id);
   }
   if(invite){const u='https://wa.me/'+waNum(r.data.crew&&r.data.crew.phone)+'?text='+encodeURIComponent(askMsg(r.data));if(win)win.location=u;else toast('Saved. Tap “Send request again” to open WhatsApp.')}
   await loadWedding(wed.id);
@@ -3885,6 +3890,34 @@ async function eqSend(){
 let costsAll=[],daysAll=[];
 const CCAT=['Crew','Album','Transport','Accommodation','Equipment hire','Food','Other'];
 const K=()=>wed.costs||[];
+/* Hourly crew pay agreed but not worked out yet: a rate, no hours, no amount. "Finalise pay" counts the hours after the job. */
+const kOpen=c=>!c.paid&&Number(c.rate)>0&&!(Number(c.hours)>0)&&!(Number(c.amount)>0);
+/* hourly crew are paid for at least this many hours per day, even if the job is shorter */
+const CRATE=20,CMIN=5,kPaidH=h=>Math.max(CMIN,h);
+const kAmt=c=>kOpen(c)?gbp(c.rate)+' an hour':gbp(c.amount);
+/* hours worked on that day from its live timer, to the nearest quarter hour; null until the timer is finished */
+function kTimer(c){const main=!c.day_ref||c.day_ref==='main',t=main?wed.timer:(XD().find(d=>d.id===c.day_ref)||{}).timer,x=dcalc(t);return{going:!!x&&x.state!=='done',h:x&&x.state==='done'?Math.max(.25,Math.round(x.worked/900000)/4):null}}
+function openFin(id){
+  const c=K().find(x=>x.id===id);if(!c)return;const t=kTimer(c);
+  ui.modal={type:'fin',id};
+  $('#modal').innerHTML=`<div class="ov"><div class="m"><h3>Finalise pay · ${esc(c.label||'Crew')}</h3>
+<p class="intro">${t.h?'The timer recorded '+t.h+' hours for this day. Change it if they worked more or less.':t.going?'The timer for this day is still going. Finish it first, or type the hours they worked.':'There is no timer record for this day, so type the hours they worked.'}</p>
+<div class="f"><span class="l">Hours worked</span><input id="fh" type="number" inputmode="decimal" min="0" step="0.25" value="${t.h||''}"></div>
+<div class="f"><span class="l">Rate per hour in £</span><input id="fr" type="number" inputmode="decimal" min="0" step="0.01" value="${Number(c.rate)}"></div>
+<div class="row2" style="margin:4px 0 16px;font-size:17px"><span>Total to pay</span><b id="ft" style="color:var(--tx)"></b></div><p class="sub" id="fm" style="text-transform:none;letter-spacing:0;margin:-6px 0 16px"></p>
+<div class="bt"><button class="btn" data-a="close">Cancel</button><button class="btn fill" data-a="finSave">Finalise</button></div></div></div>`;
+  finSum();
+}
+function finSum(){const h=parseFloat(($('#fh')||{}).value),q=parseFloat(($('#fr')||{}).value),e=$('#ft'),m=$('#fm');if(e)e.textContent=h>0&&q>0?gbp(Math.round(kPaidH(h)*q*100)/100):'—';if(m)m.textContent=h>0&&h<CMIN?'They worked '+h+' hour'+(h===1?'':'s')+', so they are paid your '+CMIN+' hour minimum.':'Hourly crew are paid for at least '+CMIN+' hours.'}
+document.addEventListener('input',e=>{if(e.target&&(e.target.id==='fh'||e.target.id==='fr'))finSum()});
+async function finSave(){
+  const c=K().find(x=>x.id===ui.modal.id),h=parseFloat($('#fh').value),q=parseFloat($('#fr').value);
+  if(!c)return closeM();
+  if(!(h>0&&q>0)){const e=$(h>0?'#fr':'#fh');e.classList.add('err');e.focus();return toast('Add the hours and the rate.')}
+  const ph=kPaidH(h),o={hours:ph,rate:q,amount:Math.round(ph*q*100)/100},z=await sb.from('event_costs').update(o).eq('id',c.id).select().single();
+  if(z.error)return toast('Could not save: '+z.error.message);
+  Object.assign(c,o);const g=costsAll.find(x=>x.id===c.id);if(g)Object.assign(g,o);closeM();render();toast('Finalised: '+ph+' hours'+(ph>h?' (minimum)':'')+', '+gbp(o.amount)+' to pay');
+}
 const sg=n=>(n<0?'−':'')+gbp(Math.abs(n));
 const wCost=id=>sum(costsAll.filter(c=>c.wedding_id===id));
 const profitIn=y=>doneIn(y).reduce((a,w)=>a+(wPrice(w)||0)-wCost(w.id),0);
@@ -3895,8 +3928,8 @@ function dueView(){
 <div class="brand">ZEMA PRODUCTION</div><h1>Costs to pay</h1><div class="meta">${un.length} payment${un.length==1?'':'s'} across ${evs.length} event${evs.length==1?'':'s'}</div>
 <section class="card" style="margin-top:24px"><div class="lbl">Total still to pay</div><div class="num" style="margin-bottom:0">${gbp(sum(un))}</div></section>
 ${evs.length?evs.map(w=>{const l=un.filter(c=>c.wedding_id===w.id);return`<h2 style="margin-bottom:4px">${esc(w.couple)}</h2><div class="sub" style="margin:0 0 6px">${esc(etype(w))} · ${fmtD(w.wedding_date)} · ${gbp(sum(l))} to pay</div>
-<div>${l.map(c=>{const cr=c.crew_id&&crew.find(x=>x.id===c.crew_id);return`<div class="g"><div class="bd"><div class="num" style="font-size:22px;margin:0">${gbp(c.amount)}</div><div class="sub">${esc(c.label||c.category||'Cost')} · ${esc(c.category||'Other')}${c.hours&&c.rate?' · '+Number(c.hours)+' hours at '+gbp(c.rate):''}${cr&&cr.name!==c.label?' · '+esc(cr.name):''}</div>${cr&&cr.phone?`<a class="lnk" href="tel:${esc(tel(cr.phone))}">${esc(cr.phone)}</a>`:''}
-<div class="acts"><button data-a="duePaid" data-id="${c.id}">Mark as paid</button><button data-a="dueOpen" data-id="${w.id}">Open event</button></div></div></div>`}).join('')}</div>`}).join(''):'<p class="empty">Nothing to pay. Every cost you have added is marked as paid.</p>'}`}
+<div>${l.map(c=>{const cr=c.crew_id&&crew.find(x=>x.id===c.crew_id);return`<div class="g"><div class="bd"><div class="num" style="font-size:22px;margin:0">${kAmt(c)}</div><div class="sub">${esc(c.label||c.category||'Cost')} · ${esc(c.category||'Other')}${kOpen(c)?' · '+CMIN+' hour minimum · total worked out after the job':c.hours&&c.rate?' · '+Number(c.hours)+' hours at '+gbp(c.rate):''}${cr&&cr.name!==c.label?' · '+esc(cr.name):''}</div>${cr&&cr.phone?`<a class="lnk" href="tel:${esc(tel(cr.phone))}">${esc(cr.phone)}</a>`:''}
+<div class="acts">${kOpen(c)?'':`<button data-a="duePaid" data-id="${c.id}">Mark as paid</button>`}<button data-a="dueOpen" data-id="${w.id}">Open event</button></div></div></div>`}).join('')}</div>`}).join(''):'<p class="empty">Nothing to pay. Every cost you have added is marked as paid.</p>'}`}
 function costMain(){
   if(wed.costErr)return`<h2>Costs &amp; profit</h2><p class="empty">Costs aren’t set up in Supabase yet. Run the costs SQL once, then refresh this page.</p>`;
   const inc=tot(wed.bill),got=sum(Y()),cost=sum(K()),out=sum(K().filter(c=>c.paid)),profit=(inc||0)-cost,r=(a,b,x)=>`<div class="row2" style="margin-top:${x||6}px"><span>${a}</span><span style="color:var(--tx)">${b}</span></div>`;
@@ -3906,9 +3939,9 @@ ${r('Income · the total on the Payments tab',inc==null?'Not set':gbp(inc),0)}${
 <div style="height:16px;border-bottom:1px solid var(--line);margin-bottom:10px"></div>
 ${r('Received from the client so far',gbp(got))}${r('Paid out so far',out?'−'+gbp(out):gbp(0))}${r('In hand now',sg(got-out))}${cost-out>0?r('Costs still to pay',gbp(cost-out)):''}</section>
 <div class="cta"><button class="btn fill" data-a="addCost">+ Add cost</button></div>
-<div>${K().length?K().map(c=>{const cr=c.crew_id&&crew.find(x=>x.id===c.crew_id);return`<div class="g"><div class="bd"><div class="num" style="font-size:22px;margin:0">${gbp(c.amount)}</div><div class="sub">${esc(c.label||c.category||'Cost')} · ${esc(c.category||'Other')}${c.hours&&c.rate?' · '+Number(c.hours)+' hours at '+gbp(c.rate):''}${cr&&cr.name!==c.label?' · '+esc(cr.name):''}</div>
-<div><span class="tag ${c.paid?'approved':''}">${c.paid?'Paid'+(c.paid_on?' '+fmtD(c.paid_on):''):'To pay'}</span></div>
-<div class="acts"><button data-a="togCost" data-id="${c.id}">${c.paid?'Mark as not paid':'Mark as paid'}</button><button data-a="editCost" data-id="${c.id}">Edit</button><button data-a="delCost" data-id="${c.id}">Delete</button></div></div></div>`}).join(''):'<p class="empty">No costs added yet. Add what you pay out for this event: crew, album, travel, accommodation.</p>'}</div>
+<div>${K().length?K().map(c=>{const cr=c.crew_id&&crew.find(x=>x.id===c.crew_id);return`<div class="g"><div class="bd"><div class="num" style="font-size:22px;margin:0">${kAmt(c)}</div><div class="sub">${esc(c.label||c.category||'Cost')} · ${esc(c.category||'Other')}${kOpen(c)?' · '+CMIN+' hour minimum · total worked out after the job':c.hours&&c.rate?' · '+Number(c.hours)+' hours at '+gbp(c.rate):''}${cr&&cr.name!==c.label?' · '+esc(cr.name):''}</div>
+<div><span class="tag ${c.paid?'approved':''}">${c.paid?'Paid'+(c.paid_on?' '+fmtD(c.paid_on):''):kOpen(c)?'Rate agreed':'To pay'}</span></div>
+<div class="acts">${kOpen(c)?`<button data-a="finOpen" data-id="${c.id}">Finalise pay</button>`:`<button data-a="togCost" data-id="${c.id}">${c.paid?'Mark as not paid':'Mark as paid'}</button>`}<button data-a="editCost" data-id="${c.id}">Edit</button><button data-a="delCost" data-id="${c.id}">Delete</button></div></div></div>`}).join(''):'<p class="empty">No costs added yet. Add what you pay out for this event: crew, album, travel, accommodation.</p>'}</div>
 <p class="intro" style="margin-top:16px;font-size:13px">Costs are what you pay out. Anything you charge the client, such as transport on the invoice, belongs on the Payments tab. Profit here is before your own time and tax, and only you can see this tab.</p>`}
 function openCostForm(id){
   const c=id?K().find(x=>x.id===id):null,d=c||{category:'Crew',label:'',amount:'',hours:'',rate:'',crew_id:'',paid:false,paid_on:''},ev=(wed.crew||[]).map(x=>x.crew_id),list=[...crew].sort((a,b)=>(ev.includes(b.id)?1:0)-(ev.includes(a.id)?1:0));
@@ -3917,18 +3950,21 @@ function openCostForm(id){
 <div class="f"><span class="l">Category</span><select id="kc">${CCAT.map(x=>`<option ${x===d.category?'selected':''}>${x}</option>`).join('')}</select></div>
 <div class="f"><span class="l">Crew member, if this is their pay</span><select id="kw"><option value="">Not a crew payment</option>${list.map(x=>`<option value="${x.id}" ${x.id===d.crew_id?'selected':''}>${esc(x.name)}${ev.includes(x.id)?' · on this event':''}</option>`).join('')}</select></div>
 <div class="f"><span class="l">What it is</span><input id="kl" maxlength="120" placeholder="e.g. Second shooter fee, 30-page album, hotel" value="${esc(d.label||'')}"></div>
-<div class="f"><span class="l">Amount in £ · flat fee or total</span><input id="ka" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(d.amount??'')}"></div>
-<p class="intro">Or, for hourly pay, fill in hours and rate and the amount is worked out for you.</p>
+<div class="f"><span class="l">Amount in £ · flat fee or total</span><input id="ka" type="number" inputmode="decimal" min="0" step="0.01" value="${c&&kOpen(c)?'':esc(d.amount??'')}"></div>
+<p class="intro">Or, for hourly pay, fill in hours and rate and the amount is worked out for you. If you don’t know the hours yet, fill in the rate only and finalise it after the job.</p>
 <div class="f"><span class="l">Hours</span><input id="kh" type="number" inputmode="decimal" min="0" step="0.25" value="${esc(d.hours??'')}"></div>
 <div class="f"><span class="l">Rate per hour in £</span><input id="kr" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(d.rate??'')}"></div>
 <label class="chk" style="color:var(--tx)"><input type="checkbox" id="kp" ${d.paid?'checked':''}> I have paid this</label>
 <div class="bt"><button class="btn" data-a="close">Cancel</button><button class="btn fill" data-a="saveCost">Save cost</button></div></div></div>`;
 }
 async function saveCost(){
-  const h=parseFloat($('#kh').value),rt=parseFloat($('#kr').value),hr=h>0&&rt>0,amount=hr?Math.round(h*rt*100)/100:parseFloat($('#ka').value);
+  let h=parseFloat($('#kh').value);const rt=parseFloat($('#kr').value),kx=ui.modal.id?K().find(x=>x.id===ui.modal.id):null;
+  if(h>0&&rt>0&&$('#kw').value&&!(kx&&Number(kx.hours)===h&&Number(kx.rate)===rt))h=kPaidH(h);
+  const hr=h>0&&rt>0,ro=!hr&&rt>0&&!!$('#kw').value&&!(parseFloat($('#ka').value)>0),amount=hr?Math.round(h*rt*100)/100:ro?0:parseFloat($('#ka').value);
+  if(ro&&$('#kp').checked)return toast('Add the hours before marking this as paid.');
   if(!(amount>=0)){$('#ka').classList.add('err');$('#ka').focus();return toast('Add an amount, or hours and a rate.')}
   const id=ui.modal.id,old=id?K().find(x=>x.id===id):null,cid=$('#kw').value||null,cr=cid&&crew.find(x=>x.id===cid),cat=$('#kc').value,paid=$('#kp').checked;
-  const o={category:cat,label:$('#kl').value.trim()||(cr?cr.name:cat),amount,hours:hr?h:null,rate:hr?rt:null,crew_id:cid,paid,paid_on:paid?((old&&old.paid_on)||today()):null};
+  const o={category:cat,label:$('#kl').value.trim()||(cr?cr.name:cat),amount,hours:hr?h:null,rate:hr||ro?rt:null,crew_id:cid,paid,paid_on:paid?((old&&old.paid_on)||today()):null};
   const r=id?await sb.from('event_costs').update(o).eq('id',id).select().single():await sb.from('event_costs').insert({...o,wedding_id:wed.id}).select().single();
   if(r.error)return toast(/relation|schema|find the table/i.test(r.error.message)?'Run the costs SQL in Supabase first, then refresh.':'Could not save: '+r.error.message);
   if(id)Object.assign(old,r.data);else wed.costs=[...K(),r.data];
@@ -5673,6 +5709,8 @@ document.addEventListener('click',async e=>{
   else if(a==='editCost'&&!TOKEN)openCostForm(id);
   else if(a==='saveCost'&&!TOKEN)saveCost();
   else if(a==='togCost'&&!TOKEN){const c=K().find(x=>x.id===id);if(c){c.paid=!c.paid;c.paid_on=c.paid?today():null;render();run(sb.from('event_costs').update({paid:c.paid,paid_on:c.paid_on}).eq('id',id))}}
+  else if(a==='finOpen'&&!TOKEN)openFin(id);
+  else if(a==='finSave'&&!TOKEN)finSave();
   else if(a==='delCost'&&!TOKEN)ask('Delete this cost?',()=>{wed.costs=K().filter(x=>x.id!==id);render();run(sb.from('event_costs').delete().eq('id',id))});
   else if(a==='payRem'&&!TOKEN){const w=weds.find(x=>x.id===id),d=t.dataset.d,late=d<today();window.open('https://wa.me/'+waNum(B(w).client_phone)+'?text='+encodeURIComponent(`Hello, a reminder from Zema Production: your ${String(t.dataset.l).toLowerCase()} of ${gbp(t.dataset.v)} for ${w.couple} ${late?'was due on':'is due on'} ${fmtD(d)}.\n\nYou can see the details and how to pay here:\n${location.origin+location.pathname}?w=${w.share_token}&s=overview`),'_blank')}
   else if(a==='agrReq'&&!TOKEN){if(wed.bill.price==null)return toast('Set the price on this tab first, so the agreement shows it.');setAgr({requested_at:new Date().toISOString(),signed_name:null,signed_at:null,snapshot:null})}
@@ -6839,7 +6877,7 @@ document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.targ
    stored, so a key is shown once. Changes Muse asks for are applied only when you tap Approve. ---- */
 const AI_BASE='https://emhunzaxnzmqgueryczl.supabase.co/functions/v1/zema-ai';
 const AI_MCP=AI_BASE+'/mcp';
-const AI_TOOLS={list_upcoming_events:'Upcoming bookings',list_enquiries:'Enquiries',get_client:'Client details',get_payment_status:'Payments and balances',get_event_details:'Event details',get_event_progress:'Booking progress',business_summary:'Business summary',list_freelance:'Freelance',draft_follow_up:'Drafted a message',list_my_requests:'Checked its requests',create_enquiry:'Added an enquiry',add_internal_note:'Added a private note',update_enquiry_status:'Updated an enquiry',update_booking:'Asked to change a booking',find:'Searched',zema_playbook:'Read the playbook',check_availability:'Checked a date',list_crew:'Crew list',edit_enquiry:'Fixed an enquiry',prepare_quote:'Made a quote',book_enquiry:'Created an event from an enquiry',client_message:'Wrote a client message',assign_crew:'Put crew on an event',crew_message:'Wrote a crew message',set_payment_plan:'Asked to change a payment plan',set_price:'Asked to change a price',record_payment:'Asked to record a payment',propose_timeline:'Sent a timeline for approval',log_meeting_notes:'Saved meeting notes',add_extra_day:'Asked to add an extra day',update_extra_day:'Corrected an extra day',remove_crew:'Asked to remove crew',delete_enquiry:'Asked to delete an enquiry',get_timer:'Checked the timer',control_timer:'Used the timer',invoice_from_timer:'Asked to invoice timer hours'};
+const AI_TOOLS={list_upcoming_events:'Upcoming bookings',list_enquiries:'Enquiries',get_client:'Client details',get_payment_status:'Payments and balances',get_event_details:'Event details',get_event_progress:'Booking progress',business_summary:'Business summary',list_freelance:'Freelance',draft_follow_up:'Drafted a message',list_my_requests:'Checked its requests',create_enquiry:'Added an enquiry',add_internal_note:'Added a private note',update_enquiry_status:'Updated an enquiry',update_booking:'Asked to change a booking',find:'Searched',zema_playbook:'Read the playbook',check_availability:'Checked a date',list_crew:'Crew list',edit_enquiry:'Fixed an enquiry',prepare_quote:'Made a quote',book_enquiry:'Created an event from an enquiry',client_message:'Wrote a client message',assign_crew:'Put crew on an event',crew_message:'Wrote a crew message',set_payment_plan:'Asked to change a payment plan',set_price:'Asked to change a price',record_payment:'Asked to record a payment',propose_timeline:'Sent a timeline for approval',log_meeting_notes:'Saved meeting notes',add_extra_day:'Asked to add an extra day',update_extra_day:'Corrected an extra day',remove_crew:'Asked to remove crew',delete_enquiry:'Asked to delete an enquiry',finalize_crew_pay:'Finalised crew pay',get_timer:'Checked the timer',control_timer:'Used the timer',invoice_from_timer:'Asked to invoice timer hours'};
 const AI_ST={pending:'Waiting',approved:'Approved',declined:'Declined',expired:'Expired',failed:'Not applied'};
 const aiMuseMsg=()=>`Create a custom connector for my business planner, Zema Planner, and connect to it:
 - Name: Zema Planner
