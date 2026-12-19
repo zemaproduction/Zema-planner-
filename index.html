@@ -4043,8 +4043,8 @@ const xdShort=l=>(Array.isArray(l)?l:[]).map(d=>'+ '+d.kind+(d.day_date?' '+fmtD
 /* every date of the event under the main heading, in date order */
 const xdHead=()=>{const l=xdSort(XD());return l.length?`<div class="meta" style="margin-top:6px;color:var(--ac)">${l.map(d=>esc(d.kind)+' · '+(d.day_date?fmtD(d.day_date):'date to be confirmed')).join('<br>')}</div>`:''};
 const xdItems=d=>tlOrd((Array.isArray(d.items)?d.items:[]).map((x,i)=>({...x,i})),'t');
-function xdTl(lk){
-  const a=xdSort(XD());if(!a.length)return'';
+function xdTl(lk,only){
+  const a=only||xdSort(XD());if(!a.length)return'';
   return a.map(d=>{const it=xdItems(d);return`<h2>${esc(d.kind)}${d.day_date?' · '+fmtD(d.day_date):''}</h2>
 <div class="meta" style="margin-bottom:14px">${[d.start_time&&'Starts '+esc(d.start_time),d.hours&&xdH(d.hours)+' hours',esc([d.venue,d.address].filter(Boolean).join(', '))].filter(Boolean).join(' · ')||'A separate day from the main event'}</div>${d.included||(!TOKEN&&Number(d.price)===0&&d.price!=null)?'<div class="sub" style="margin-bottom:10px">Included in your package</div>':''}${xdTmLine(d)}
 ${d.address?`<p style="margin:0 0 14px"><a class="lnk" href="${esc(mapUrl(d.address))}" target="_blank" rel="noopener">Open in Maps</a></p>`:''}
@@ -4842,14 +4842,15 @@ ${lk?'':`<div class="cta"><button class="btn fill" data-a="add">+ Add Group</but
 ${tabsHtml()}${listHtml()}
 `}
 function clTl(lk){
-  clCss();const xd=xdSort(XD());
-  return`${lk?'':`<section class="card" id="qa">${xd.length?`<div class="f"><span class="l">Which day?</span><select id="qad"><option value="">${isWed(wed)?'Wedding day':'Main day'}${wed.wedding_date?' · '+fmtD(wed.wedding_date):''}</option>${xd.map(d=>`<option value="${d.id}" ${ui.qad===d.id?'selected':''}>${esc(d.kind)}${d.day_date?' · '+fmtD(d.day_date):''}</option>`).join('')}</select></div>`:''}
+  clCss();const D=wzDays(),xd=XD();
+  return`${lk?'':`<section class="card" id="qa">${xd.length?`<div class="f"><span class="l">Which day?</span><select id="qad">${D.all.map(d=>d?`<option value="${d.id}" ${ui.qad===d.id?'selected':''}>${esc(d.kind)}${d.day_date?' · '+fmtD(d.day_date):''}</option>`:`<option value="" ${ui.qad?'':'selected'}>${isWed(wed)?'Wedding day':'Main day'}${wed.wedding_date?' · '+fmtD(wed.wedding_date):''}</option>`).join('')}</select></div>`:''}
 <div class="f"><span class="l">Time</span>${tpick('qat','')}</div>
 <div class="f"><span class="l">What’s happening?</span><input id="qan" maxlength="200" placeholder="${isWed(wed)?'e.g. Ceremony starts':'e.g. Guests arrive'}"></div>
 <div class="f"><span class="l">Where? (optional)</span><input id="qal" maxlength="200" list="qall" placeholder="e.g. St Mary’s Church, SW1A 1AA"><datalist id="qall">${[...new Set(L().map(x=>[x.name,x.address].filter(Boolean).join(', ')))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
 ${wzNote('qao','')}<div style="height:14px"></div><button class="btn fill" style="width:100%;min-height:54px" data-a="qaAdd">Add to my timeline</button></section>`}
-<h2 style="font-size:22px;margin-top:32px">${T().length?'Your timeline':'Nothing added yet'}</h2>
-${T().length?tlList():lk?'':'<p class="intro">Add the first thing above and it appears here, in time order.</p>'}${xdTl(lk)}`}
+${D.before.length?xdTl(lk,D.before):''}
+<h2 style="margin-top:40px">${D.all.length>1?(isWed(wed)?'Wedding day':'Main day')+(wed.wedding_date?' · '+fmtD(wed.wedding_date):''):T().length?'Your timeline':'Nothing added yet'}</h2>
+${T().length?tlList():lk?'':'<p class="intro">'+(D.all.length>1?'Nothing added for this day yet.':'Add the first thing above and it appears here, in time order.')+'</p>'}${D.after.length?xdTl(lk,D.after):''}`}
 let qaBusy=false;
 async function qaAdd(){
   if(qaBusy||locked())return;
@@ -4912,10 +4913,22 @@ function clCss(){if(document.getElementById('cl-css'))return;const st=document.c
 .lux :focus-visible{outline:1px solid #fff;outline-offset:4px}
 /* opening: their names over one of your photographs */
 .lxh{position:relative;left:50%;width:100vw;margin:-20px 0 0 -50vw;min-height:min(92vh,860px);min-height:min(92svh,860px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:26px 24px 44px;overflow:hidden;isolation:isolate}
-.lxh>i{position:absolute;inset:0;z-index:-2;background:#14120f var(--pos,50% 30%)/cover no-repeat;filter:brightness(var(--dim,1));animation:lxin 2.4s var(--ease) both}
+.lxh>i{position:absolute;inset:0;z-index:-2;background:#14120f 50% 35%/cover no-repeat;animation:lxin 2.4s var(--ease) both}
 .lxh:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 24%,rgba(0,0,0,.12) 42%,rgba(0,0,0,.78) 78%,#000 100%)}
 @keyframes lxin{from{opacity:0;transform:scale(1.05)}to{opacity:1;transform:none}}
 .lxh.sm{min-height:min(52vh,460px)}
+/* no photo: an engraved invitation. An arch for weddings, a plain frame for everything else */
+.lxh.np{justify-content:center;padding:118px 44px 64px}.lxh.np:after{display:none}.lxh.np>i{background:radial-gradient(120% 62% at 50% 34%,#2A2318 0,#14110C 46%,#000 100%)}
+.lxh.np.sm{min-height:0;padding:96px 24px 30px}
+.lxh>s{position:absolute;z-index:-1;top:82px;bottom:30px;left:50%;width:min(calc(100% - 44px),470px);transform:translateX(-50%);border:1px solid rgba(211,181,130,.62);text-decoration:none}
+.lxh>s:before{content:"";position:absolute;inset:7px;border:1px solid rgba(211,181,130,.24)}
+.lxh>s.arch,.lxh>s.arch:before{border-radius:999px 999px 0 0}
+.lxh.np:has(.arch){padding-top:170px}
+/* what is left to do */
+.lxt{margin:34px 0 4px}.lxt h2{margin:0 0 18px!important;font-size:31px!important}
+.lxt button{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:18px 2px;color:#fff;cursor:pointer}.lxt button:last-child{border-bottom:1px solid var(--line)}
+.lxt i{flex:none;width:24px;height:24px;border:1px solid var(--ac);border-radius:50%;display:grid;place-items:center;font:400 13px var(--sans);font-style:normal}
+.lxt span{flex:1;min-width:0;font:400 17px/1.4 var(--sans)}.lxt small{display:block;font-size:14px;color:var(--mu)}.lxt .ok{color:var(--mu)}.lxt .ok i{background:var(--ac);color:#000}
 .lxh img{position:absolute;top:calc(24px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:104px;height:auto;opacity:.95}
 .lxh h1{margin:0;font:300 var(--nf,68px)/.98 var(--serif);letter-spacing:-.015em;color:#fff;max-width:100%;overflow-wrap:break-word;text-wrap:balance}
 .lxh h1 span{display:block}.lxh h1 span.amp{font-size:.62em;line-height:1.15;color:var(--ac2)}
@@ -4958,8 +4971,10 @@ function clCss(){if(document.getElementById('cl-css'))return;const st=document.c
 #app .tp select{min-width:0;flex:1 1 0}#app .tp .tpa{flex:1.45 1 0}#qa{padding:18px 14px}#qa .tp .tpa{flex-grow:1.8}#qa .tp{gap:6px!important}#qa .tp select{padding-left:2px;padding-right:20px}
 .wzp{height:4px;border-radius:4px;background:var(--line);margin:20px 0 34px;overflow:hidden}.wzp i{display:block;height:100%;background:var(--ac);transition:width .3s}
 .wzq{font:500 27px/1.25 var(--sans);letter-spacing:-.02em;margin:0 0 8px}
+.wzd1{text-align:center;color:var(--ac2);font-size:15px;margin:-14px 0 14px}
 .wzs{color:var(--mu);font-size:15px;line-height:1.5;margin:0 0 24px}
 .wzo{display:grid;gap:10px;margin:22px 0}.wzo .btn{width:100%;min-height:60px;font-size:17px}
+.wzh{margin:34px 0 12px;font:400 26px/1.2 var(--serif)}.wzh small{display:block;margin-top:4px;font:400 15px var(--sans);color:var(--mu)}
 .wzn{display:flex;gap:10px;margin-top:28px}.wzn .btn{flex:1;min-height:54px}
 .wzk{display:block;margin:18px auto 0;background:none;border:0;color:var(--mu);font:500 15px var(--sans);text-decoration:underline;text-underline-offset:4px;padding:10px;cursor:pointer}
 .wzc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.wzc button{border:1px solid var(--line2);background:none;color:var(--tx);border-radius:999px;padding:9px 14px;font:400 14px var(--sans);text-align:left;cursor:pointer}
@@ -4970,15 +4985,11 @@ function clCss(){if(document.getElementById('cl-css'))return;const st=document.c
 const CLPLAN=['timeline','places','family','party','musts','notes','ideas'];
 const clHead=()=>'';
 const cLong=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
-/* opening photograph: their own once their gallery is live, otherwise one of ours that suits the event */
+/* opening photograph: only ever this client's own, from the gallery you published for them. Without one the page opens on an engraved invitation, no photo. */
 function clPhoto(){
-  if(wed.del&&wed.del.hero&&ivSafe(wed.del.hero)&&!/\.(mp4|webm|mov)(\?|$)/i.test(wed.del.hero))return{u:ivSafe(wed.del.hero),p:'50% 35%'};
-  const t=etype(wed);
-  if(isWed(wed)){const n=[...String(TOKEN)].reduce((a,c)=>(a*31+c.charCodeAt(0))%997,7)%3;return{u:'client/wedding-'+(n+1)+'.jpg',p:['50% 70%','50% 60%','50% 60%'][n]}}
-  if(/christening|baptism/i.test(t))return{u:'client/church.jpg',p:'50% 40%',d:.55};
-  if(/engagement|pre.?wedding/i.test(t))return{u:'client/shoot.jpg',p:'50% 60%',d:.8};
-  if(/shoot|portrait/i.test(t))return{u:'client/portrait.jpg',p:'30% 50%',d:.78};
-  return{u:'client/party.jpg',p:'50% 50%'};
+  const d=wed.del;if(!d)return null;
+  const ok=u=>{u=ivSafe(u);return u&&!/\.(mp4|webm|mov)(\?|$)/i.test(u)?u:''};
+  return ok(d.hero)||(Array.isArray(d.galleries)?d.galleries.map(g=>ok(g&&g.cover)).find(Boolean):'')||null;
 }
 /* days until the next date: the main day, or an extra day like the church if that is sooner */
 function clCount(){
@@ -4989,7 +5000,7 @@ function clCount(){
 function clHero(sm){
   const f=clPhoto(),p=String(wed.couple||'').split(/\s*(?:&|\band\b|\+)\s*/i).filter(Boolean),two=p.length===2,long=Math.max(...(two?p:String(wed.couple||'').split(/\s+/)).map(x=>x.length),1),nf=Math.min(sm?50:76,Math.floor(560/long));
   const xd=xdSort(XD());
-  return`<header class="lxh ${sm?'sm':''}" style="--nf:${nf}px;--pos:${f.p};--dim:${f.d||1}"><i style="background-image:url('${esc(f.u).replace(/'/g,'%27')}')"></i><img src="client/logo.png" alt="Zema Production" width="104" height="33">
+  return`<header class="lxh ${sm?'sm':''} ${f?'':'np'}" style="--nf:${f?nf:Math.min(sm?50:76,Math.floor(600/long))}px"><i ${f?`style="background-image:url('${esc(f).replace(/'/g,'%27')}')"`:''}></i>${f||sm?'':`<s class="${isWed(wed)?'arch':''}"></s>`}<img src="client/logo.png" alt="Zema Production" width="104" height="33">
 <h1>${two?`<span>${esc(p[0])}</span><span class="amp">&amp;</span><span>${esc(p[1])}</span>`:esc(wed.couple)}</h1>
 <div class="lxd">${cLong(wed.wedding_date)}${wed.city?'<br>'+esc(wed.city):''}${sm?'':xd.map(d=>'<br>'+esc(d.kind)+', '+(d.day_date?cLong(d.day_date):'date to be confirmed')).join('')}</div>${sm?'':clCount()}</header>`;
 }
@@ -5007,13 +5018,33 @@ function clHome(){
   const rows=[['msg','Updates &amp; questions',un?plN(un,'update','updates')+' from us':'Leave us a note'],['rsvp','Invitation','Your digital invitation and replies'],['trav','Travel','Flights and hotel for your team']].filter(([k])=>k==='trav'?!!(w.travel&&w.travel.enabled):!secOff(k));
   if(w.agr&&w.agr.signed_at)rows.push(['agr','Terms &amp; Conditions','Agreed on '+fmtD(String(w.agr.signed_at).slice(0,10))]);
   const ent=(k,t,x,act,go)=>`<button class="lxp ${go?'go':''}" data-a="sec" data-k="${k}"><b>${t}</b><small>${x}</small><u>${act}</u></button>`,pick=w.sel&&!w.sel.done_at;
-  return`${clHero()}
+  return`${clHero()}${clTodo()}
 ${tm&&!isWed(w)?'<div style="margin-top:28px">'+timerCard()+'</div>':''}
 <div>${ent('plan',isWed(w)?'Plan your day':'Plan your event',lk?'Confirmed. We have everything we need.':n?plN(T().length,'moment','moments')+' and '+plN(L().length,'location','locations')+' so far':'Tell us how you’d like it to unfold. It takes about five minutes.',lk?'View your plan':n?'Continue':'Begin',!lk&&!w.del&&!pick)}
 ${m?ent('money','Payments',ps,'View payments'):''}
 ${ent('media','Photos &amp; films',fs,w.del?'Open your gallery':pick?'Choose your photos':'View',w.del||pick)}</div>
 ${rows.length?`<div class="lxs">${rows.map(([k,t,x])=>`<button data-a="sec" data-k="${k}">${t}${k==='msg'&&un?` <em>${un}</em>`:''}</button>`).join('')}</div>`:''}
 ${!tm&&!isWed(w)&&w.timer&&w.timer.started_at?'<div style="margin-top:22px">'+timerCard()+'</div>':''}${clFoot}`;
+}
+/* the two or three things we need from them, ticked off as they are done */
+function clTodo(){
+  const w=wed,m=w.money,o=[],lk=locked(),past=[w.wedding_date,...XD().map(d=>d.day_date)].filter(Boolean).every(d=>d<today())&&!!w.wedding_date,add=(ok,k,t,x)=>o.push({ok,k,t,x:x||''});
+  if(m&&tot(m)>0){
+    const rs=planRows(m,sum(m.payments||[])),nx=rs.find(x=>x.left>0),i=rs.indexOf(nx),soon=d=>(Date.parse(d+'T00:00:00Z')-Date.parse(today()+'T00:00:00Z'))/864e5<=30;
+    if(rs.length>1&&rs[0].left<=0)add(1,'money','Deposit paid');
+    /* a later payment only shows in the last month before it is due, so nobody is chased early */
+    if(nx&&(i===0||past||(nx.due&&soon(nx.due))))add(0,'money',nx.label==='Deposit'?'Pay your deposit':nx.label==='Final balance'?'Pay your final balance':nx.label==='Full payment'?'Make your payment':'Pay your '+(['','','second','third','fourth','fifth','sixth'][i+1]||'next')+' instalment',gbp(nx.left)+(nx.due?(nx.due<today()?', was due ':', by ')+fmtD(nx.due):''));
+  }
+  if(!past&&!isFree(w)){
+    const day=isWed(w)?'day':'event',n=clHas();
+    if(lk)add(1,'plan','Plan confirmed');
+    else if(n){add(1,'plan','Plan started');add(0,'plan','Confirm your plan','Check it’s right, then tell us it’s ready')}
+    else add(0,'plan','Plan your '+day,'About five minutes');
+  }
+  if(w.sel)add(!!w.sel.done_at,'media',w.sel.done_at?'Photos chosen':'Choose your photos',w.sel.done_at?'':'For your album');
+  const left=o.filter(x=>!x.ok).length;if(!o.length)return'';
+  const N=['','One thing','Two things','Three things','Four things'];
+  return`<section class="lxt"><h2>${left?N[left]+' left to do':'You’re all set'}</h2>${o.sort((a,b)=>a.ok-b.ok).map(x=>`<button class="${x.ok?'ok':''}" data-a="sec" data-k="${x.k}"><i>${x.ok?'✓':''}</i><span>${x.t}${x.x?`<small>${x.x}</small>`:''}</span>${x.ok?'':'<b style="color:var(--mu);font-weight:400">›</b>'}</button>`).join('')}</section>`;
 }
 const clDone=()=>`<section class="card ok" style="margin-bottom:20px"><div class="lbl">Confirmed</div><div class="big" style="font-size:28px">Your plan is confirmed</div><p class="intro" style="margin:0">Confirmed by ${esc(wed.approved_by||'you')} on ${fmtD((wed.approved_at||'').slice(0,10))}. If you need a change, message us and we’ll reopen it.</p></section>`;
 function clPlan(){
@@ -5035,8 +5066,17 @@ function clMedia(){const p=clProg(),s=clSel();return`${clNav('media')}${clHead()
 /* ---- Guided plan: one question per screen. Answers are kept on this phone until they are saved to the plan. ---- */
 const wzKey='zemaWz:'+(TOKEN||'');
 const WZM=['Couple’s entrance','Dinner','Speeches','Cake cutting','First dance'],WZE=['Guests arrive','Speeches','Cake cutting','Dancing'];
+function wzDays(){
+  const m=wed.wedding_date||'9999',pre=x=>x.day_date?x.day_date<m:/pre.?wedding/i.test(x.kind),l=xdSort(XD()).sort((a,b)=>(a.day_date||(pre(a)?'0':'9999')).localeCompare(b.day_date||(pre(b)?'0':'9999')));
+  return{before:l.filter(pre),after:l.filter(x=>!pre(x)),all:[...l.filter(pre),null,...l.filter(x=>!pre(x))]};
+}
 function wzSteps(v){
   const o=[],ty=etype(wed),yn=(k,q,s)=>o.push({k,t:'yn',q,s}),pl=(k,q,s,lab,title,x)=>o.push({k,t:'pl',q,s,lab,title,...x});
+  /* the days they booked, earliest first. A pre-wedding shoot without a date still comes before the wedding */
+  const D=wzDays(),day=x=>pl('d_'+x.id,/pre.?wedding/i.test(x.kind)?'Where would you like your pre-wedding shoot, and what time?':/^church$/i.test(x.kind)?'Where is the church, and what time does it start?':'Where is your '+x.kind+', and what time does it start?',/pre.?wedding/i.test(x.kind)?'Not sure of the place yet? Pick one of our favourites, or skip it for now.':'',x.kind,x.kind+' starts',{day:x.id,kind:x.kind,ideas:/pre.?wedding|shoot/i.test(x.kind)}),
+    tag=(i,x)=>{if(D.all.length>1)o.slice(i).forEach(q=>{q.dl=x?x.kind+(x.day_date?', '+cLong(x.day_date):''):(isWed(wed)?'Wedding day':'Main day')+(wed.wedding_date?', '+cLong(wed.wedding_date):'')})},church=XD().some(x=>/church/i.test(x.kind));
+  D.before.forEach(x=>{const i=o.length;day(x);tag(i,x)});
+  const main=o.length;
   if(isWed(wed)){
     yn('prep','Are we capturing you getting ready?');
     if(v.prep==='y'){
@@ -5044,7 +5084,8 @@ function wzSteps(v){
       if(v.same==='y')pl('prepA','Where are you getting ready, and from what time?','','Getting ready','Getting ready');
       if(v.same==='n'){pl('brideA','Where is the bride getting ready, and from what time?','','Bride getting ready','Bride getting ready');pl('groomA','Where is the groom getting ready, and from what time?','','Groom getting ready','Groom getting ready')}
     }
-    yn('cer','Is there a church or ceremony?');
+    /* a church day of its own is asked about on its own date, not twice */
+    yn('cer',church?'Is there also a ceremony on the wedding day?':'Is there a church or ceremony?');
     if(v.cer==='y')pl('cerA','Where is the ceremony, and what time does it start?','','Ceremony','Ceremony');
     yn('park','Are you having photos in a park or another special place?');
     if(v.park==='y')pl('parkA','Where would you like the photos, and what time?','Not sure of the place yet? Add what you know, or pick one of our favourites.','Photo location','Couple photos',{ideas:1});
@@ -5052,15 +5093,16 @@ function wzSteps(v){
     o.push({k:'mom',t:'mo',q:'What time are these happening?',s:wzAd(v.ven)?'These are at your venue, so we only need the time. Leave any you don’t know.':'Fill in the ones you know and leave the rest.',l:WZM});
   }else{
     const ch=/christening|baptism/i.test(ty);
-    if(ch){yn('cer','Is there a church service?');if(v.cer==='y')pl('cerA','Where is the church, and what time does it start?','','Church','Church service');yn('party','Is there a party or lunch after?');if(v.party==='y')pl('ven','Where is the party, and what time does it start?','','Party','Party starts')}
+    if(ch&&church)pl('ven','Where is the celebration, and what time does it start?','','Celebration','Celebration starts');
+    else if(ch){yn('cer','Is there a church service?');if(v.cer==='y')pl('cerA','Where is the church, and what time does it start?','','Church','Church service');yn('party','Is there a party or lunch after?');if(v.party==='y')pl('ven','Where is the party, and what time does it start?','','Party','Party starts')}
     else pl('ven','Where is it, and what time do we start?','','Main location',/shoot/i.test(ty)?'Photoshoot starts':'Event starts',/shoot/i.test(ty)?{ideas:1}:{});
     yn('two','Is there another location?');
     if(v.two==='y')pl('twoA','Where is the other location, and what time should we be there?','','Second location','Second location');
     if(!/shoot/i.test(ty))o.push({k:'mom',t:'mo',q:'What time are these happening?',s:wzAd(v.ven)?'These are at your venue, so we only need the time. Leave any you don’t know.':'Fill in the ones you know and leave the rest.',l:WZE});
   }
   o.push({k:'end',t:'ti',q:'What time would you like us to finish?',title:'Coverage ends'});
-  XD().forEach(d=>pl('d_'+d.id,'Where is your '+d.kind+', and what time does it start?',d.day_date?fmtD(d.day_date):'',d.kind,d.kind+' starts',{day:d.id,kind:d.kind}));
-  if(isWed(wed)&&!XD().length){yn('oth','Is there another day, like Mels or Hammawiti?');if(v.oth==='y')o.push({k:'othT',t:'tx',q:'Tell us about the other day',s:'The date, the place and rough times. We’ll message you about it.'})}
+  tag(main,null);
+  D.after.forEach(x=>{const i=o.length;day(x);tag(i,x)});
   return o;
 }
 /* an optional note, tucked away until it's wanted */
@@ -5089,19 +5131,19 @@ function wzView(){
   const z=ui.wz,v=z.v,S=wzSteps(v),end=z.i>=S.length,s=S[z.i];
   const top=`<div class="row2" style="align-items:center"><button class="btn" data-a="wzBack">Back</button><button class="lnk" data-a="wzClose" style="color:var(--mu)">Finish later</button></div><div class="wzp"><i style="width:${Math.round(Math.min(1,(z.i+(end?0:.4))/S.length)*100)}%"></i></div>`;
   if(end){
-    const o=wzOut(v),any=o.m.length||o.d.length||(v.oth==='y'&&v.othT);
+    const o=wzOut(v),any=o.m.length||o.d.length,D=wzDays(),
+      ln=x=>`<button class="wzr" data-a="wzGo" data-i="${x.i}"><b>${esc(x.time||'—')}</b><span>${esc(x.title)}${x.location?`<small>${esc(x.location)}</small>`:''}${x.time?'':'<small>No time yet</small>'}${x.note?`<small>Note: ${esc(x.note)}</small>`:''}</span><i>Change</i></button>`,
+      grp=d=>{const l=d?o.d.filter(x=>x.id===d.id).map(x=>({i:x.i,time:x.t,title:x.title,location:x.loc,note:x.note})):o.m;return l.length?(D.all.length>1?`<h3 class="wzh">${esc(d?d.kind:isWed(wed)?'Wedding day':'Main day')}<small>${cLong(d?d.day_date:wed.wedding_date)||'Date to be confirmed'}</small></h3>`:'')+l.map(ln).join(''):''};
     return`${top}<h2 class="wzq">${any?'Here’s your plan':'Nothing filled in yet'}</h2><p class="wzs">${any?'Check it’s right. Tap any line to change it.':'Go back and answer the ones you know. You can leave the rest for later.'}</p>
-${o.m.map(x=>`<button class="wzr" data-a="wzGo" data-i="${x.i}"><b>${esc(x.time||'—')}</b><span>${esc(x.title)}${x.location?`<small>${esc(x.location)}</small>`:''}${x.time?'':'<small>No time yet</small>'}${x.note?`<small>Note: ${esc(x.note)}</small>`:''}</span><i>Change</i></button>`).join('')}
-${o.d.map(x=>`<button class="wzr" data-a="wzGo" data-i="${x.i}"><b>${esc(x.t||'—')}</b><span>${esc(x.title)}${x.loc?`<small>${esc(x.loc)}</small>`:''}${x.note?`<small>Note: ${esc(x.note)}</small>`:''}</span><i>Change</i></button>`).join('')}
-${v.oth==='y'&&v.othT?`<button class="wzr" data-a="wzGo" data-i="${S.findIndex(x=>x.k==='othT')}"><b>+</b><span>Another day<small>${esc(v.othT)}</small></span><i>Change</i></button>`:''}
+${D.all.map(grp).join('')}
 ${any?'<div class="cta"><button class="btn fill" style="min-height:58px;font-size:17px" data-a="wzDone">Save my plan</button></div><p class="bad" id="wzerr"></p>':''}`;
   }
-  const a=v[s.k],h=`${top}<h2 class="wzq">${esc(s.q)}</h2>${s.s?`<p class="wzs">${esc(s.s)}</p>`:'<div style="height:14px"></div>'}`,nx=`<div class="wzn"><button class="btn fill" data-a="wzNext">Next</button></div><button class="wzk" data-a="wzSkip">Not sure yet, skip</button>`;
+  const a=v[s.k],h=`${top}${s.dl?`<p class="wzd1">${esc(s.dl)}</p>`:''}<h2 class="wzq">${esc(s.q)}</h2>${s.s?`<p class="wzs">${esc(s.s)}</p>`:'<div style="height:14px"></div>'}`,nx=`<div class="wzn"><button class="btn fill" data-a="wzNext">Next</button></div><button class="wzk" data-a="wzSkip">Not sure yet, skip</button>`;
   if(s.t==='yn')return`${h}<div class="wzo"><button class="btn ${a==='y'?'fill':''}" data-a="wzYn" data-k="y">Yes</button><button class="btn ${a==='n'?'fill':''}" data-a="wzYn" data-k="n">No</button></div><button class="wzk" data-a="wzSkip">Not sure yet, skip</button>`;
   if(s.t==='ti')return`${h}<div class="f">${tpick('wzt',a||'')}</div>${nx}`;
   if(s.t==='tx')return`${h}<div class="f"><textarea id="wzx" rows="5" maxlength="900" placeholder="e.g. Hammawiti on Sunday 23 May, 2pm, at my aunt’s house in Croydon">${esc(a||'')}</textarea></div>${nx}`;
   if(s.t==='mo'){const b=a||{},x=b._x||[];return`${h}${s.l.map((n,i)=>`<div class="wzm"><span class="l">${esc(n)}</span><div class="f" style="margin:0">${tpick('wzm'+i,b[n]||'')}</div>${wzNote('wzmo'+i,(b._n||{})[n])}</div>`).join('')}${[0,1].map(i=>`<div class="wzm"><span class="l">Something else</span><div class="f" style="margin-bottom:8px"><input id="wzxn${i}" maxlength="120" placeholder="e.g. Traditional dancing" value="${esc((x[i]||{}).n||'')}"></div><div class="f" style="margin:0">${tpick('wzxt'+i,(x[i]||{}).t||'')}</div>${wzNote('wzxo'+i,(x[i]||{}).o)}</div>`).join('')}${nx}`}
-  const b=a||{},seen=new Set(),ch=[...L().map(x=>({n:'',a:x.address||x.name})),...wzOut(v).p.map(x=>({n:'',a:x.address})),...(s.ideas&&wed.ideas?wed.ideas.map(x=>({n:x.name,a:x.area||''})):[])].filter(x=>{const k=(x.n+x.a).toLowerCase();if(!k||seen.has(k)||(x.a===[b.n,b.a].filter(Boolean).join(', ')))return false;seen.add(k);return true}).slice(0,8);ui.wz.ch=ch;
+  const dd=s.day&&a===undefined?XD().find(x=>x.id===s.day):null,b=a||(dd?{t:(dd.start_time||'').slice(0,5),a:dd.address||'',n:dd.venue||''}:{}),seen=new Set(),ch=[...L().map(x=>({n:'',a:x.address||x.name})),...wzOut(v).p.map(x=>({n:'',a:x.address})),...(s.ideas&&wed.ideas?wed.ideas.map(x=>({n:x.name,a:x.area||''})):[])].filter(x=>{const k=(x.n+x.a).toLowerCase();if(!k||seen.has(k)||(x.a===[b.n,b.a].filter(Boolean).join(', ')))return false;seen.add(k);return true}).slice(0,8);ui.wz.ch=ch;
   return`${h}<div class="f"><span class="l">Time</span>${tpick('wzt',b.t||'')}</div>
 <div class="f"><span class="l">Address and postcode</span><input id="wza" maxlength="240" autocomplete="street-address" placeholder="e.g. 12 High Street, London SW1A 1AA" value="${esc(b.a||'')}"></div>
 <div class="f"><span class="l">Name of the place (optional)</span><input id="wzn" maxlength="80" placeholder="e.g. St Mary’s Church, Hilton hotel" value="${esc(b.n||'')}"></div>
@@ -5141,7 +5183,6 @@ async function wzDone(btn){
   try{
     const r=await sb.rpc('shared_plan_save',{p_token:TOKEN,p_moments:o.m.map(({time,title,location,note})=>({time,title,location,note})),p_places:pl.map(({name,address,time})=>({name,address,time}))});if(r.error)return bad(r.error.message);
     for(const x of o.d){const d=XD().find(y=>y.id===x.id);if(!d)continue;const it=(Array.isArray(d.items)?d.items:[]).filter(y=>String(y.title).toLowerCase()!==x.title.toLowerCase()),q=await sb.rpc('shared_day_save',{p_token:TOKEN,p_id:d.id,p_items:[...it,{t:x.t,title:x.title,loc:x.loc,note:x.note||''}]});if(q.error)return bad(q.error.message)}
-    if(v.oth==='y'&&v.othT&&v.othT.length>1&&v._sent!==v.othT){const q=await sb.rpc('shared_message_add',{p_token:TOKEN,p_body:'We’re planning another day as well: '+v.othT});if(q.error)return bad(q.error.message);v._sent=v.othT;wzSave()}
   }catch(_){return bad()}
   ui.wz=null;ui.sec='plan';await loadShared();scrollTo(0,0);toast('Saved. Your plan is ready to check.');
 }
