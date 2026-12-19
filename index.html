@@ -4846,19 +4846,19 @@ function clTl(lk){
 <div class="f"><span class="l">Time</span>${tpick('qat','')}</div>
 <div class="f"><span class="l">What’s happening?</span><input id="qan" maxlength="200" placeholder="${isWed(wed)?'e.g. Ceremony starts':'e.g. Guests arrive'}"></div>
 <div class="f"><span class="l">Where? (optional)</span><input id="qal" maxlength="200" list="qall" placeholder="e.g. St Mary’s Church, SW1A 1AA"><datalist id="qall">${[...new Set(L().map(x=>[x.name,x.address].filter(Boolean).join(', ')))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
-<button class="btn fill" style="width:100%;min-height:54px" data-a="qaAdd">Add to my timeline</button></section>`}
+${wzNote('qao','')}<div style="height:14px"></div><button class="btn fill" style="width:100%;min-height:54px" data-a="qaAdd">Add to my timeline</button></section>`}
 <h2 style="font-size:22px;margin-top:32px">${T().length?'Your timeline':'Nothing added yet'}</h2>
 ${T().length?tlList():lk?'':'<p class="intro">Add the first thing above and it appears here, in time order.</p>'}${xdTl(lk)}`}
 let qaBusy=false;
 async function qaAdd(){
   if(qaBusy||locked())return;
-  const n=$('#qan').value.trim(),t=($('#qat').value||'').slice(0,5),l=$('#qal').value.trim(),dy=$('#qad')?$('#qad').value:'',tp=document.querySelector('#qa .tp');
+  const n=$('#qan').value.trim(),t=($('#qat').value||'').slice(0,5),l=$('#qal').value.trim(),nt=$('#qao').value.trim(),dy=$('#qad')?$('#qad').value:'',tp=document.querySelector('#qa .tp');
   if(tp.querySelector('.tph').value&&!tp.querySelector('.tpa').value)return toast('Choose AM or PM for the time.');
   if(!n){$('#qan').classList.add('err');$('#qan').focus();return toast('Write what’s happening.')}
   qaBusy=true;let e=null;
   try{
-    if(dy){const d=XD().find(x=>x.id===dy),it=[...(Array.isArray(d.items)?d.items:[]),{t,title:n,loc:l,note:''}],q=await sb.rpc('shared_day_save',{p_token:TOKEN,p_id:dy,p_items:it});e=q.error;if(!e)d.items=it}
-    else{const q=await sb.rpc('shared_timeline_save',{p_token:TOKEN,p_id:null,p_time:t,p_title:n,p_location:l,p_note:''});e=q.error;if(!e&&q.data){wed.timeline.push(q.data);tsort()}}
+    if(dy){const d=XD().find(x=>x.id===dy),it=[...(Array.isArray(d.items)?d.items:[]),{t,title:n,loc:l,note:nt}],q=await sb.rpc('shared_day_save',{p_token:TOKEN,p_id:dy,p_items:it});e=q.error;if(!e)d.items=it}
+    else{const q=await sb.rpc('shared_timeline_save',{p_token:TOKEN,p_id:null,p_time:t,p_title:n,p_location:l,p_note:nt});e=q.error;if(!e&&q.data){wed.timeline.push(q.data);tsort()}}
   }catch(x){e=x}
   qaBusy=false;if(e)return toast(e.message||'Could not save. Please try again.');
   ui.qad=dy;render();toast('Added: '+n);
@@ -4893,6 +4893,7 @@ function clCss(){if(document.getElementById('cl-css'))return;const st=document.c
 .wzn{display:flex;gap:10px;margin-top:28px}.wzn .btn{flex:1;min-height:54px}
 .wzk{display:block;margin:18px auto 0;background:none;border:0;color:var(--mu);font:500 15px var(--sans);text-decoration:underline;text-underline-offset:4px;padding:10px;cursor:pointer}
 .wzc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.wzc button{border:1px solid var(--line2);background:none;color:var(--tx);border-radius:999px;padding:9px 14px;font:400 14px var(--sans);text-align:left;cursor:pointer}
+.wzd{margin-top:10px}.wzd summary{list-style:none;cursor:pointer;color:var(--ac);font:500 14px var(--sans);padding:6px 0;display:inline-block}.wzd summary::-webkit-details-marker{display:none}.wzd[open] summary{color:var(--mu)}
 .wzm{padding:14px 0;border-top:1px solid var(--line)}.wzm .l{display:block;margin-bottom:8px;font:500 16px var(--sans);color:var(--tx)}
 .wzr{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:15px 0;color:var(--tx);cursor:pointer}
 .wzr>b{flex:0 0 58px;font:500 16px var(--sans);color:var(--ac);font-variant-numeric:tabular-nums}.wzr>span{flex:1;min-width:0;font:500 16px/1.35 var(--sans)}.wzr small{display:block;margin-top:3px;font:400 14px/1.4 var(--sans);color:var(--mu)}.wzr>i{flex:none;font:400 14px var(--sans);color:var(--mu);text-decoration:underline;text-underline-offset:3px}`;document.head.appendChild(st)}
@@ -4953,20 +4954,23 @@ function wzSteps(v){
     yn('park','Are you having photos in a park or another special place?');
     if(v.park==='y')pl('parkA','Where would you like the photos, and what time?','Not sure of the place yet? Add what you know, or pick one of our favourites.','Photo location','Couple photos',{ideas:1});
     pl('ven','Where is your venue, and what time do guests arrive?','','Venue','Guests arrive at the venue');
-    o.push({k:'mom',t:'mo',q:'What time are these happening?',s:'Fill in the ones you know and leave the rest.',l:WZM});
+    o.push({k:'mom',t:'mo',q:'What time are these happening?',s:wzAd(v.ven)?'These are at your venue, so we only need the time. Leave any you don’t know.':'Fill in the ones you know and leave the rest.',l:WZM});
   }else{
     const ch=/christening|baptism/i.test(ty);
     if(ch){yn('cer','Is there a church service?');if(v.cer==='y')pl('cerA','Where is the church, and what time does it start?','','Church','Church service');yn('party','Is there a party or lunch after?');if(v.party==='y')pl('ven','Where is the party, and what time does it start?','','Party','Party starts')}
     else pl('ven','Where is it, and what time do we start?','','Main location',/shoot/i.test(ty)?'Photoshoot starts':'Event starts',/shoot/i.test(ty)?{ideas:1}:{});
     yn('two','Is there another location?');
     if(v.two==='y')pl('twoA','Where is the other location, and what time should we be there?','','Second location','Second location');
-    if(!/shoot/i.test(ty))o.push({k:'mom',t:'mo',q:'What time are these happening?',s:'Fill in the ones you know and leave the rest.',l:WZE});
+    if(!/shoot/i.test(ty))o.push({k:'mom',t:'mo',q:'What time are these happening?',s:wzAd(v.ven)?'These are at your venue, so we only need the time. Leave any you don’t know.':'Fill in the ones you know and leave the rest.',l:WZE});
   }
   o.push({k:'end',t:'ti',q:'What time would you like us to finish?',title:'Coverage ends'});
   XD().forEach(d=>pl('d_'+d.id,'Where is your '+d.kind+', and what time does it start?',d.day_date?fmtD(d.day_date):'',d.kind,d.kind+' starts',{day:d.id,kind:d.kind}));
   if(isWed(wed)&&!XD().length){yn('oth','Is there another day, like Mels or Hammawiti?');if(v.oth==='y')o.push({k:'othT',t:'tx',q:'Tell us about the other day',s:'The date, the place and rough times. We’ll message you about it.'})}
   return o;
 }
+/* an optional note, tucked away until it's wanted */
+const wzNote=(id,v)=>`<details class="wzd" ${v?'open':''}><summary>+ Add a note</summary><div class="f" style="margin:8px 0 0"><input id="${id}" maxlength="400" placeholder="Anything we should know (optional)" value="${esc(v||'')}"></div></details>`;
+const wzAd=b=>b?[b.n,b.a].filter(Boolean).join(', '):'';
 const wzSave=()=>{try{localStorage.setItem(wzKey,JSON.stringify(ui.wz.v))}catch(_){}};
 function wzStart(){if(locked())return;let v={};try{v=JSON.parse(localStorage.getItem(wzKey)||'{}')||{}}catch(_){}ui.wz={v,i:0};history.pushState({wz:1},'');render();scrollTo(0,0)}
 /* what the answers turn into */
@@ -4974,13 +4978,14 @@ function wzOut(v){
   const m=[],p=[],d=[];
   wzSteps(v).forEach((s,i)=>{
     const a=v[s.k];
-    if(s.t==='pl'&&a&&(a.a||a.n||a.t)){
+    if(s.t==='pl'&&a&&(a.a||a.n||a.t||a.o)){
       const ad=[a.n,a.a].filter(Boolean).join(', ');
-      if(s.day)d.push({i,id:s.day,kind:s.kind,t:a.t||'',title:s.title,loc:ad});
-      else{m.push({i,time:a.t||'',title:s.title,location:ad});if(ad)p.push({i,name:s.lab,address:ad,time:a.t||''})}
+      if(s.day)d.push({i,id:s.day,kind:s.kind,t:a.t||'',title:s.title,loc:ad,note:a.o||''});
+      else{m.push({i,time:a.t||'',title:s.title,location:ad,note:a.o||''});if(ad)p.push({i,name:s.lab,address:ad,time:a.t||''})}
     }
-    if(s.t==='mo'&&a){s.l.forEach(n=>{if(a[n])m.push({i,time:a[n],title:n,location:''})});(a._x||[]).forEach(x=>{if(x&&x.n)m.push({i,time:x.t||'',title:x.n,location:''})})}
-    if(s.t==='ti'&&a)m.push({i,time:a,title:s.title,location:''});
+    /* the entrance, dinner, cake and dances are at the venue, so it is filled in for them */
+    if(s.t==='mo'&&a){const at=wzAd(v.ven),o=a._n||{};s.l.forEach(n=>{if(a[n]||o[n])m.push({i,time:a[n]||'',title:n,location:at,note:o[n]||''})});(a._x||[]).forEach(x=>{if(x&&x.n)m.push({i,time:x.t||'',title:x.n,location:'',note:x.o||''})})}
+    if(s.t==='ti'&&a)m.push({i,time:a,title:s.title,location:'',note:''});
   });
   return{m:tlOrd(m,'time'),p,d};
 }
@@ -4991,8 +4996,8 @@ function wzView(){
   if(end){
     const o=wzOut(v),any=o.m.length||o.d.length||(v.oth==='y'&&v.othT);
     return`${top}<h2 class="wzq">${any?'Here’s your plan':'Nothing filled in yet'}</h2><p class="wzs">${any?'Check it’s right. Tap any line to change it.':'Go back and answer the ones you know. You can leave the rest for later.'}</p>
-${o.m.map(x=>`<button class="wzr" data-a="wzGo" data-i="${x.i}"><b>${esc(x.time||'—')}</b><span>${esc(x.title)}${x.location?`<small>${esc(x.location)}</small>`:''}${x.time?'':'<small>No time yet</small>'}</span><i>Change</i></button>`).join('')}
-${o.d.map(x=>`<button class="wzr" data-a="wzGo" data-i="${x.i}"><b>${esc(x.t||'—')}</b><span>${esc(x.title)}${x.loc?`<small>${esc(x.loc)}</small>`:''}</span><i>Change</i></button>`).join('')}
+${o.m.map(x=>`<button class="wzr" data-a="wzGo" data-i="${x.i}"><b>${esc(x.time||'—')}</b><span>${esc(x.title)}${x.location?`<small>${esc(x.location)}</small>`:''}${x.time?'':'<small>No time yet</small>'}${x.note?`<small>Note: ${esc(x.note)}</small>`:''}</span><i>Change</i></button>`).join('')}
+${o.d.map(x=>`<button class="wzr" data-a="wzGo" data-i="${x.i}"><b>${esc(x.t||'—')}</b><span>${esc(x.title)}${x.loc?`<small>${esc(x.loc)}</small>`:''}${x.note?`<small>Note: ${esc(x.note)}</small>`:''}</span><i>Change</i></button>`).join('')}
 ${v.oth==='y'&&v.othT?`<button class="wzr" data-a="wzGo" data-i="${S.findIndex(x=>x.k==='othT')}"><b>+</b><span>Another day<small>${esc(v.othT)}</small></span><i>Change</i></button>`:''}
 ${any?'<div class="cta"><button class="btn fill" style="min-height:58px;font-size:17px" data-a="wzDone">Save my plan</button></div><p class="bad" id="wzerr"></p>':''}`;
   }
@@ -5000,19 +5005,19 @@ ${any?'<div class="cta"><button class="btn fill" style="min-height:58px;font-siz
   if(s.t==='yn')return`${h}<div class="wzo"><button class="btn ${a==='y'?'fill':''}" data-a="wzYn" data-k="y">Yes</button><button class="btn ${a==='n'?'fill':''}" data-a="wzYn" data-k="n">No</button></div><button class="wzk" data-a="wzSkip">Not sure yet, skip</button>`;
   if(s.t==='ti')return`${h}<div class="f">${tpick('wzt',a||'')}</div>${nx}`;
   if(s.t==='tx')return`${h}<div class="f"><textarea id="wzx" rows="5" maxlength="900" placeholder="e.g. Hammawiti on Sunday 23 May, 2pm, at my aunt’s house in Croydon">${esc(a||'')}</textarea></div>${nx}`;
-  if(s.t==='mo'){const b=a||{},x=b._x||[];return`${h}${s.l.map((n,i)=>`<div class="wzm"><span class="l">${esc(n)}</span><div class="f" style="margin:0">${tpick('wzm'+i,b[n]||'')}</div></div>`).join('')}${[0,1].map(i=>`<div class="wzm"><span class="l">Something else</span><div class="f" style="margin-bottom:8px"><input id="wzxn${i}" maxlength="120" placeholder="e.g. Traditional dancing" value="${esc((x[i]||{}).n||'')}"></div><div class="f" style="margin:0">${tpick('wzxt'+i,(x[i]||{}).t||'')}</div></div>`).join('')}${nx}`}
+  if(s.t==='mo'){const b=a||{},x=b._x||[];return`${h}${s.l.map((n,i)=>`<div class="wzm"><span class="l">${esc(n)}</span><div class="f" style="margin:0">${tpick('wzm'+i,b[n]||'')}</div>${wzNote('wzmo'+i,(b._n||{})[n])}</div>`).join('')}${[0,1].map(i=>`<div class="wzm"><span class="l">Something else</span><div class="f" style="margin-bottom:8px"><input id="wzxn${i}" maxlength="120" placeholder="e.g. Traditional dancing" value="${esc((x[i]||{}).n||'')}"></div><div class="f" style="margin:0">${tpick('wzxt'+i,(x[i]||{}).t||'')}</div>${wzNote('wzxo'+i,(x[i]||{}).o)}</div>`).join('')}${nx}`}
   const b=a||{},seen=new Set(),ch=[...L().map(x=>({n:'',a:x.address||x.name})),...wzOut(v).p.map(x=>({n:'',a:x.address})),...(s.ideas&&wed.ideas?wed.ideas.map(x=>({n:x.name,a:x.area||''})):[])].filter(x=>{const k=(x.n+x.a).toLowerCase();if(!k||seen.has(k)||(x.a===[b.n,b.a].filter(Boolean).join(', ')))return false;seen.add(k);return true}).slice(0,8);ui.wz.ch=ch;
   return`${h}<div class="f"><span class="l">Time</span>${tpick('wzt',b.t||'')}</div>
 <div class="f"><span class="l">Address and postcode</span><input id="wza" maxlength="240" autocomplete="street-address" placeholder="e.g. 12 High Street, London SW1A 1AA" value="${esc(b.a||'')}"></div>
 <div class="f"><span class="l">Name of the place (optional)</span><input id="wzn" maxlength="80" placeholder="e.g. St Mary’s Church, Hilton hotel" value="${esc(b.n||'')}"></div>
-${ch.length?`<div class="sub" style="margin:0 0 10px">Or tap one to use it</div><div class="wzc">${ch.map((x,i)=>`<button data-a="wzCh" data-i="${i}">${esc([x.n,x.a].filter(Boolean).join(' · '))}</button>`).join('')}</div>`:''}${nx}`;
+${ch.length?`<div class="sub" style="margin:0 0 10px">Or tap one to use it</div><div class="wzc">${ch.map((x,i)=>`<button data-a="wzCh" data-i="${i}">${esc([x.n,x.a].filter(Boolean).join(' · '))}</button>`).join('')}</div>`:''}${wzNote('wzo',b.o)}${nx}`;
 }
 function wzRead(){
   const z=ui.wz;if(!z)return;const s=wzSteps(z.v)[z.i];if(!s)return;const q=i=>{const e=document.getElementById(i);return e?e.value.trim():''};
-  if(s.t==='pl'&&document.getElementById('wza'))z.v[s.k]={t:q('wzt'),a:q('wza'),n:q('wzn')};
+  if(s.t==='pl'&&document.getElementById('wza'))z.v[s.k]={t:q('wzt'),a:q('wza'),n:q('wzn'),o:q('wzo')};
   else if(s.t==='ti'&&document.getElementById('wzt'))z.v[s.k]=q('wzt');
   else if(s.t==='tx'&&document.getElementById('wzx'))z.v[s.k]=q('wzx');
-  else if(s.t==='mo'&&document.getElementById('wzm0')){const b={_x:[]};s.l.forEach((n,i)=>{const t=q('wzm'+i);if(t)b[n]=t});[0,1].forEach(i=>{const n=q('wzxn'+i);if(n)b._x.push({n,t:q('wzxt'+i)})});z.v[s.k]=b}
+  else if(s.t==='mo'&&document.getElementById('wzm0')){const b={_x:[],_n:{}};s.l.forEach((n,i)=>{const t=q('wzm'+i),o=q('wzmo'+i);if(t)b[n]=t;if(o)b._n[n]=o});[0,1].forEach(i=>{const n=q('wzxn'+i);if(n)b._x.push({n,t:q('wzxt'+i),o:q('wzxo'+i)})});z.v[s.k]=b}
   wzSave();
 }
 const wzHalf=()=>[...document.querySelectorAll('#app .tp')].some(t=>t.querySelector('.tph').value&&!t.querySelector('.tpa').value);
@@ -5039,8 +5044,8 @@ async function wzDone(btn){
   /* an address already on their list under another name is not added a second time */
   const pl=o.p.filter(x=>!L().some(l=>nz(l.address)===nz(x.address)&&nz(l.name)!==nz(x.name)));
   try{
-    const r=await sb.rpc('shared_plan_save',{p_token:TOKEN,p_moments:o.m.map(({time,title,location})=>({time,title,location})),p_places:pl.map(({name,address,time})=>({name,address,time}))});if(r.error)return bad(r.error.message);
-    for(const x of o.d){const d=XD().find(y=>y.id===x.id);if(!d)continue;const it=(Array.isArray(d.items)?d.items:[]).filter(y=>String(y.title).toLowerCase()!==x.title.toLowerCase()),q=await sb.rpc('shared_day_save',{p_token:TOKEN,p_id:d.id,p_items:[...it,{t:x.t,title:x.title,loc:x.loc,note:''}]});if(q.error)return bad(q.error.message)}
+    const r=await sb.rpc('shared_plan_save',{p_token:TOKEN,p_moments:o.m.map(({time,title,location,note})=>({time,title,location,note})),p_places:pl.map(({name,address,time})=>({name,address,time}))});if(r.error)return bad(r.error.message);
+    for(const x of o.d){const d=XD().find(y=>y.id===x.id);if(!d)continue;const it=(Array.isArray(d.items)?d.items:[]).filter(y=>String(y.title).toLowerCase()!==x.title.toLowerCase()),q=await sb.rpc('shared_day_save',{p_token:TOKEN,p_id:d.id,p_items:[...it,{t:x.t,title:x.title,loc:x.loc,note:x.note||''}]});if(q.error)return bad(q.error.message)}
     if(v.oth==='y'&&v.othT&&v.othT.length>1&&v._sent!==v.othT){const q=await sb.rpc('shared_message_add',{p_token:TOKEN,p_body:'We’re planning another day as well: '+v.othT});if(q.error)return bad(q.error.message);v._sent=v.othT;wzSave()}
   }catch(_){return bad()}
   ui.wz=null;ui.sec='plan';await loadShared();scrollTo(0,0);toast('Saved. Your plan is ready to check.');
