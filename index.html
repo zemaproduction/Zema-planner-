@@ -2466,13 +2466,13 @@ function dashView(){
   const st=(n,l,k)=>`<button class="st ${ui.flt===k?'sel':''}" data-a="flt" data-k="${k}"><b>${n}</b><span>${l}</span></button>`;
   const fl=STG[ui.flt]?W.filter(w=>stg(w)===ui.flt):ui.flt==='owed'?owed:owedBy[ui.flt]||null;
   return`<div class="brand">ZEMA PRODUCTION</div><h1>Events</h1><div class="meta">${W.length} event${W.length==1?'':'s'}</div>
+${aiDashBlock()}
 <div class="f" style="margin:22px 0 14px"><input id="sq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search a name, date or type of event" value="${esc(ui.q||'')}"></div>
 <div id="sres">${searchHtml()}</div>
 <div class="cta" style="margin-bottom:0"><button class="btn fill" data-a="newW">+ New Event</button><button class="btn" style="flex:0 0 auto;min-width:110px" data-a="menuV">Menu</button></div>
 <nav class="sec" style="margin-top:18px"><button class="on">Events</button><button data-a="enqV">Enquiries${enqs.filter(enqDue).length?' · '+enqs.filter(enqDue).length+' due':''}</button><button data-a="freeV">Freelance${frNew?' · '+frNew+' new':fr?' · '+fr:''}</button><button data-a="postV">Post-production${(n=>n?' · '+n:'')(weds.filter(w=>stg(w)==='post').length)}</button><button data-a="cineV">Cinema</button><button data-a="crewV">Crew</button><button data-a="year" data-k="${cy}">Progress</button></nav>
 <div style="height:20px"></div>
 ${todayBlock()}
-${aiDashBlock()}
 ${(x=>x.trim()?`<h2>Needs your attention</h2><div>${x}</div>`:'')(`${(d=>d.length?att('pay','Client payments due',d.length,d.map(({w,r})=>`<div class="g"><div class="bd"><div class="nm">${esc(w.couple)}</div><div class="sub">${r.label} · ${hideMoney?'£ ••••':gbp(r.left)} · <span${r.due<today()?' style="color:var(--bad)"':''}>${r.due<today()?'overdue since ':'due '}${fmtD(r.due)}</span></div><div class="acts"><button data-a="payRem" data-id="${w.id}" data-l="${esc(r.label)}" data-v="${r.left}" data-d="${r.due}">Remind on WhatsApp</button><button data-a="openW" data-id="${w.id}">Open</button></div></div></div>`).join('')):'')(payDues())}
 ${newMsgs.length?att('msg','Client notes',newMsgs.length,[...new Set(newMsgs.map(m=>m.wedding_id))].map(id=>{const w=weds.find(x=>x.id===id),l=newMsgs.filter(m=>m.wedding_id===id);return w?`<button class="or" data-a="msgOpen" data-id="${id}"><span class="nm">${esc(w.couple)}</span><span class="sub" style="max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l[l.length-1].body)}</span></button>`:''}).join('')):''}
 ${(d=>d.length?att('trav','Travel to sort',d.length,d.map(({w,x})=>`<button class="or" data-a="travOpen" data-id="${w.id}"><span class="nm">${esc(w.couple)}</span><span class="sub">${esc(travTxt(x.data))}${x.seen===false?' · updated by the client':''}</span></button>`).join('')):'')(travAll.map(x=>({x,w:weds.find(w=>w.id===x.wedding_id)})).filter(({x,w})=>w&&w.wedding_date&&w.wedding_date>=today()&&(!travOk(x.data)||x.seen===false)))}
@@ -5426,7 +5426,7 @@ document.addEventListener('click',async e=>{
   else if(a==='cpy'){const v=t.dataset.v;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('Password copied'),()=>prompt('Copy this:',v))}
   else if(a==='goBack'&&!TOKEN){if(ui.sec!=='overview'){ui.sec='overview';render();scrollTo(0,0)}else{scrollTo(0,0);loadDash(BACKN[ui.from]?ui.from:'dash')}}
   else if(a==='togMoneyOpen'){moneyOpen=!moneyOpen;try{localStorage.setItem('zemaMoneyOpen',moneyOpen?'1':'0')}catch(_){}render()}
-  else if(a==='togHideMoney'){hideMoney=!hideMoney;try{localStorage.setItem('zemaHideMoney',hideMoney?'1':'0')}catch(_){}render()}
+  else if(a==='togHideMoney'){hideMoney=!hideMoney;aiShown.clear();try{localStorage.setItem('zemaHideMoney',hideMoney?'1':'0')}catch(_){}render()}
   else if(a==='out')await sb.auth.signOut();
   else if(a==='retry')reload();
   else if(a==='newW')openWForm();
@@ -6824,7 +6824,7 @@ document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.targ
    stored, so a key is shown once. Changes Muse asks for are applied only when you tap Approve. ---- */
 const AI_BASE='https://emhunzaxnzmqgueryczl.supabase.co/functions/v1/zema-ai';
 const AI_MCP=AI_BASE+'/mcp';
-const AI_TOOLS={list_upcoming_events:'Upcoming bookings',list_enquiries:'Enquiries',get_client:'Client details',get_payment_status:'Payments and balances',get_event_details:'Event details',get_event_progress:'Booking progress',business_summary:'Business summary',list_freelance:'Freelance',draft_follow_up:'Drafted a message',list_my_requests:'Checked its requests',create_enquiry:'Added an enquiry',add_internal_note:'Added a private note',update_enquiry_status:'Updated an enquiry',update_booking:'Asked to change a booking',find:'Searched',zema_playbook:'Read the playbook',check_availability:'Checked a date',list_crew:'Crew list',edit_enquiry:'Fixed an enquiry',prepare_quote:'Made a quote',book_enquiry:'Created an event from an enquiry',client_message:'Wrote a client message',assign_crew:'Put crew on an event',crew_message:'Wrote a crew message',set_payment_plan:'Asked to change a payment plan',set_price:'Asked to change a price',record_payment:'Asked to record a payment',propose_timeline:'Sent a timeline for approval',log_meeting_notes:'Saved meeting notes'};
+const AI_TOOLS={list_upcoming_events:'Upcoming bookings',list_enquiries:'Enquiries',get_client:'Client details',get_payment_status:'Payments and balances',get_event_details:'Event details',get_event_progress:'Booking progress',business_summary:'Business summary',list_freelance:'Freelance',draft_follow_up:'Drafted a message',list_my_requests:'Checked its requests',create_enquiry:'Added an enquiry',add_internal_note:'Added a private note',update_enquiry_status:'Updated an enquiry',update_booking:'Asked to change a booking',find:'Searched',zema_playbook:'Read the playbook',check_availability:'Checked a date',list_crew:'Crew list',edit_enquiry:'Fixed an enquiry',prepare_quote:'Made a quote',book_enquiry:'Created an event from an enquiry',client_message:'Wrote a client message',assign_crew:'Put crew on an event',crew_message:'Wrote a crew message',set_payment_plan:'Asked to change a payment plan',set_price:'Asked to change a price',record_payment:'Asked to record a payment',propose_timeline:'Sent a timeline for approval',log_meeting_notes:'Saved meeting notes',add_extra_day:'Asked to add an extra day',get_timer:'Checked the timer',control_timer:'Used the timer',invoice_from_timer:'Asked to invoice timer hours'};
 const AI_ST={pending:'Waiting',approved:'Approved',declined:'Declined',expired:'Expired',failed:'Not applied'};
 const aiMuseMsg=()=>`Create a custom connector for my business planner, Zema Planner, and connect to it:
 - Name: Zema Planner
@@ -6851,19 +6851,54 @@ const aiWhen=t=>{if(!t)return'';const d=new Date(t);return d.toLocaleDateString(
 const aiLive=r=>r.status==='pending'&&new Date(r.expires_at)>new Date();
 let aiNewKey=null,aiPend=null,aiPendAt=0;
 
-/* Home page: "Muse is asking for changes" when something waits for approval */
-function aiPendHtml(){const n=(aiPend||[]).length;return n?`<div style="margin-top:18px"></div><button class="at" data-a="aiV"><span>Muse is asking for ${n===1?'a change':n+' changes'}</span><b>Review</b></button>`:''}
+const aiReason=r=>r.payload&&r.payload.reason?`<div class="sub" style="margin-top:6px">Why: ${esc(r.payload.reason)}</div>`:'';
+const aiTl=r=>{const c=r.payload&&r.payload.changes;if(r.action!=='set_timeline'||!c)return'';const M=Array.isArray(c.moments)?c.moments:[],L=Array.isArray(c.locations)?c.locations:[];return`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${c.mode==='replace'?'<div class="sub" style="color:var(--bad);margin-bottom:6px">Replaces the current timeline'+(L.length?' and locations':'')+'</div>':''}${M.map(m=>`<div class="row2" style="padding:3px 0;align-items:flex-start"><span style="flex:0 0 52px;color:var(--ac2);font-variant-numeric:tabular-nums">${esc(m.time||'—')}</span><span style="flex:1;color:var(--tx)">${esc(m.title)}${m.location?`<span class="sub" style="display:block">${esc(m.location)}</span>`:''}${m.note?`<span class="sub" style="display:block">${esc(m.note)}</span>`:''}</span></div>`).join('')}${L.length?`<div class="lbl" style="margin:10px 0 4px">Locations</div>${L.map(x=>`<div class="sub" style="padding:2px 0">${esc(x.name)}${x.address?' · '+esc(x.address):''}${x.arrive?' · arrive '+esc(x.arrive):''}</div>`).join('')}`:''}</div>`};
+const aiCard=(r,w)=>{const left=Math.max(0,Math.ceil((new Date(r.expires_at)-new Date())/86400000));return`<div class="ai-req"><div class="nm">${esc(r.payload&&r.payload.reason?String(r.summary).replace(' ('+r.payload.reason+')',''):r.summary)}</div>${aiReason(r)}${aiTl(r)}
+<div class="sub" style="margin-top:6px">Asked ${esc(aiWhen(r.created_at))} · ${left<=1?'expires today':'expires in '+left+' days'}</div>
+<div class="bt"><button class="btn" data-${w?'hd':'dc'}="${r.id}">Decline</button><button class="btn fill" data-${w?'ha':'ap'}="${r.id}">Approve</button></div></div>`};
+
+/* Main page: everything Muse is waiting on, at the top, with Approve and Decline right there.
+   If amounts are hidden, a request with money in it asks to be shown before it can be approved. */
+const aiShown=new Set();let aiBusy=false;
+const aiHasMoney=r=>/£\s?\d/.test(JSON.stringify([r.summary,r.payload]));
+function aiPendHtml(){
+  const l=(aiPend||[]).filter(aiLive);if(!l.length)return'';aiCss();
+  return`<div style="margin:20px 0 26px"><h2 style="margin-top:0">Muse needs your approval${l.length>1?' · '+l.length:''}</h2>${l.map(r=>hideMoney&&aiHasMoney(r)&&!aiShown.has(r.id)
+    ?`<div class="ai-req"><div class="nm">${esc(String(r.summary).split(' (')[0].replace(/£\s?[\d,.]*\d/g,'£ ••••'))}</div><div class="sub" style="margin-top:6px">Amounts are hidden on your main page</div><div class="bt"><button class="btn fill" data-hs="${r.id}">Show and review</button></div></div>`
+    :aiCard(r,1)).join('')}</div>`;
+}
+function aiPaint(){const el=document.getElementById('ai-dash'),h=aiPendHtml();if(el&&el._h!==h){el.innerHTML=h;el._h=h}}
 async function aiLoadPend(){
-  if(TOKEN||!user)return;
-  const r=await sb.from('ai_pending_actions').select('id,expires_at').eq('status','pending').gt('expires_at',new Date().toISOString()).limit(30);
-  if(r.error)return;
-  aiPend=r.data||[];const el=document.getElementById('ai-dash');if(el)el.innerHTML=aiPendHtml();
+  if(TOKEN||!user||aiBusy)return;aiPendAt=Date.now();
+  const r=await sb.from('ai_pending_actions').select('id,action,summary,payload,status,created_at,expires_at').eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at').limit(30);
+  if(r.error||aiBusy)return;
+  aiPend=r.data||[];aiPaint();
 }
 function aiDashBlock(){
   if(TOKEN||!user)return'';
-  if(Date.now()-aiPendAt>30000){aiPendAt=Date.now();setTimeout(aiLoadPend,0)}
+  if(Date.now()-aiPendAt>5000){aiPendAt=Date.now();setTimeout(aiLoadPend,0)}
   return`<div id="ai-dash">${aiPendHtml()}</div>`;
 }
+/* keep it fresh while the main page is open, and as soon as you come back to it */
+const aiTick=()=>{if(!document.hidden&&document.getElementById('ai-dash'))aiLoadPend()};
+setInterval(aiTick,20000);
+document.addEventListener('visibilitychange',aiTick);
+document.addEventListener('click',async e=>{
+  const b=e.target&&e.target.closest&&e.target.closest('#ai-dash [data-ha],#ai-dash [data-hd],#ai-dash [data-hs]');if(!b||TOKEN||!user)return;
+  e.stopPropagation();
+  if(b.dataset.hs){aiShown.add(b.dataset.hs);return aiPaint()}
+  if(aiBusy)return;
+  const yes=!!b.dataset.ha,id=b.dataset.ha||b.dataset.hd;
+  aiBusy=true;document.querySelectorAll('#ai-dash button').forEach(x=>x.disabled=true);b.textContent=yes?'Approving…':'Declining…';
+  let r;try{r=await sb.rpc('ai_action_decide',{p_id:id,p_approve:yes})}catch(x){r={error:x}}
+  aiBusy=false;
+  const el=document.getElementById('ai-dash');if(el)el._h=null;
+  if(r.error){toast('Could not save: '+(r.error.message||'please try again'));aiPaint();return aiLoadPend()}
+  const d=r.data||{};aiPend=(aiPend||[]).filter(x=>x.id!==id);aiPaint();
+  toast(d.ok?(yes?'Approved. The change is saved.':'Declined. Nothing was changed.'):(d.message||'Not applied'));
+  if(yes&&d.ok&&document.getElementById('ai-dash')&&!ui.modal){try{await reload()}catch(_){}}
+  aiLoadPend();
+},true);
 
 async function aiView(){
   aiCss();
@@ -6885,15 +6920,10 @@ async function aiView(){
 ${x.revoked_at?'':`<button class="btn ai-sm" style="margin-top:8px" data-sw="${x.id}" data-to="${canW(x)?'0':'1'}">${canW(x)?'Make read only':'Allow changes (you approve each one)'}</button>`}</div>`;
   const logRow=x=>`<div class="ai-r"><div class="row2"><span>${esc(AI_TOOLS[x.tool]||x.tool)}${x.ok?'':'<span class="ai-tag bad">Failed</span>'}</span><span class="sub">${esc(aiWhen(x.created_at))}</span></div>
 <div class="sub" style="margin-top:3px">${esc(kName(x.key_id))}${x.ok?'':' · '+esc(x.error||'')}</div></div>`;
-  const reason=r=>r.payload&&r.payload.reason?`<div class="sub" style="margin-top:6px">Why: ${esc(r.payload.reason)}</div>`:'';
-  const tlList=r=>{const c=r.payload&&r.payload.changes;if(r.action!=='set_timeline'||!c)return'';const M=Array.isArray(c.moments)?c.moments:[],L=Array.isArray(c.locations)?c.locations:[];return`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${c.mode==='replace'?'<div class="sub" style="color:var(--bad);margin-bottom:6px">Replaces the current timeline'+(L.length?' and locations':'')+'</div>':''}${M.map(m=>`<div class="row2" style="padding:3px 0;align-items:flex-start"><span style="flex:0 0 52px;color:var(--ac2);font-variant-numeric:tabular-nums">${esc(m.time||'—')}</span><span style="flex:1;color:var(--tx)">${esc(m.title)}${m.location?`<span class="sub" style="display:block">${esc(m.location)}</span>`:''}${m.note?`<span class="sub" style="display:block">${esc(m.note)}</span>`:''}</span></div>`).join('')}${L.length?`<div class="lbl" style="margin:10px 0 4px">Locations</div>${L.map(x=>`<div class="sub" style="padding:2px 0">${esc(x.name)}${x.address?' · '+esc(x.address):''}${x.arrive?' · arrive '+esc(x.arrive):''}</div>`).join('')}`:''}</div>`};
-  const reqCard=r=>{const left=Math.max(0,Math.ceil((new Date(r.expires_at)-new Date())/86400000));return`<div class="ai-req"><div class="nm">${esc(r.payload&&r.payload.reason?String(r.summary).replace(' ('+r.payload.reason+')',''):r.summary)}</div>${reason(r)}${tlList(r)}
-<div class="sub" style="margin-top:6px">Asked ${esc(aiWhen(r.created_at))} · ${left<=1?'expires today':'expires in '+left+' days'}</div>
-<div class="bt"><button class="btn" data-dc="${r.id}">Decline</button><button class="btn fill" data-ap="${r.id}">Approve</button></div></div>`};
   const doneRow=r=>`<div class="ai-r"><div class="row2"><span>${esc(r.summary)}</span></div><div class="sub" style="margin-top:4px"><span class="ai-tag ${r.status==='approved'?'ok':r.status==='pending'?'':'bad'}" style="margin-left:0">${AI_ST[r.status==='pending'?'expired':r.status]||r.status}</span> ${esc(aiWhen(r.decided_at||r.expires_at))}${r.status==='failed'&&r.result?' · '+esc(r.result):''}</div></div>`;
   box.innerHTML=`<h3>AI assistant</h3>
-<p class="intro" style="margin-top:-6px">Let Meta Muse read your bookings, enquiries, payments, freelance work and progress. With changes allowed, it works like an assistant: enquiries, quotes, creating events, crew and client messages happen straight away. Anything to do with money (payment plans, prices, payments) and booking changes <b>wait here</b> until you approve them. It never sends anything to clients and never sees your bank details. Secret client, family and crew links and gallery passwords are never shared.</p>
-${wait.length?`<div class="lbl" style="margin:6px 0 4px">Waiting for your approval (${wait.length})</div>${wait.map(reqCard).join('')}`:''}
+<p class="intro" style="margin-top:-6px">Let Meta Muse read your bookings, enquiries, payments, freelance work and progress. With changes allowed, it works like an assistant: enquiries, quotes, creating events, crew and client messages happen straight away. Anything to do with money (payment plans, prices, payments) and booking changes <b>wait here and at the top of your main page</b> until you approve them. It never sends anything to clients and never sees your bank details. Secret client, family and crew links and gallery passwords are never shared.</p>
+${wait.length?`<div class="lbl" style="margin:6px 0 4px">Waiting for your approval (${wait.length})</div>${wait.map(x=>aiCard(x)).join('')}`:''}
 ${aiNewKey?`<div class="lbl" style="margin:18px 0 4px">Your new key</div><p class="hint" style="margin:0">Copy it now. For your security it can’t be shown again. Paste it only into Muse’s secure key box, not into a chat.</p>
 <div class="ai-key">${esc(aiNewKey)}</div><div class="bt" style="margin:0 0 6px"><button class="btn fill" data-ck="1">Copy key</button><button class="btn" data-hk="1">I’ve saved it</button></div>`:''}
 <div class="lbl" style="margin:18px 0 4px">Connect Meta Muse</div>
@@ -6943,8 +6973,9 @@ ${log.length?`<div class="ai-sec">${log.map(logRow).join('')}</div>`:'<p class="
     if(r.error){toast('Could not save: '+r.error.message);return aiView()}
     const d=r.data||{};
     toast(d.ok?(yes?'Approved. The change is saved.':'Declined. Nothing was changed.'):(d.message||'Not applied'));
+    aiPend=(aiPend||[]).filter(x=>x.id!==id);
     if(yes&&d.ok){try{reload()}catch(_){}}
-    aiView();
+    aiLoadPend();aiView();
   };
   on('[data-ap]',e=>decide(e,true));
   on('[data-dc]',e=>decide(e,false));
