@@ -4192,12 +4192,15 @@ async function impSave(){
   if(ls.length){const{data,error}=await sb.from('wedding_locations').insert(ls.map(x=>({wedding_id:wed.id,...x}))).select();if(error){closeM();render();return toast('Moments added, but not the locations: '+error.message)}L().push(...(data||[]));lsort()}
   closeM();render();toast('Added '+ms.length+' moment'+(ms.length===1?'':'s')+' and '+ls.length+' location'+(ls.length===1?'':'s'));
 }
+/* an extra day leaves Today an hour after it ends (start time + its hours, 5 hours if none set) */
+const xdOver=d=>{const m=/^(\d{1,2}):(\d{2})/.exec(d.start_time||'');if(!m)return false;const now=new Date(),end=(+m[1])*60+(+m[2])+(Number(d.hours)||5)*60+60;return now.getHours()*60+now.getMinutes()>=end};
 function todayBlock(){
-  const a=todayBlock0(),x=daysAll.filter(d=>d.day_date===today()&&weds.some(w=>w.id===d.wedding_id));
+  const a=todayBlock0(),x=daysAll.filter(d=>d.day_date===today()&&weds.some(w=>w.id===d.wedding_id)&&!xdOver(d));
   if(!x.length)return a;
   return(a||'<h2>Today</h2>')+x.map(d=>{const w=weds.find(v=>v.id===d.wedding_id);return`<div class="wc" style="cursor:default;border-color:var(--ac)"><div class="nm">${esc(w.couple)} · ${esc(d.kind)}</div><div class="sub">Extra day${d.start_time?' · starts '+esc(d.start_time):''}${d.hours?' · '+xdH(d.hours)+' hours':''}</div><div class="acts"><button data-a="openW" data-id="${w.id}">Open</button></div></div>`}).join('')}
 function todayBlock0(){
-  const td=weds.filter(w=>w.wedding_date===today());if(!td.length)return'';
+  /* a job leaves Today once it is finished: timer finished, or moved to Post-production / Delivered */
+  const td=weds.filter(w=>w.wedding_date===today()&&!['post','delivered'].includes(stg(w))&&!((c=>c&&c.state==='done')(dcalc(dtimers.find(x=>x.wedding_id===w.id)))));if(!td.length)return'';
   return`<h2>Today</h2>${td.map(w=>{const c=dcalc(dtimers.find(x=>x.wedding_id===w.id));
     return`<div class="wc" style="cursor:default;border-color:var(--ac)"><div class="nm">${esc(w.couple)}</div><div class="sub">${esc(etype(w))} · ${STG[stg(w)]}${w.city?' · '+esc(w.city):''}</div>
 ${c?`<div class="lbl" style="margin-top:14px">${c.state==='done'?'Finished · time worked':c.state==='paused'?'Timer paused':c.left!=null?(c.over?'Over the booked time':'Time left'):'Time worked'} · started ${clk(c.s)}</div><div class="num" data-tmh="${w.id}" style="margin:6px 0 4px">${tmBig(c)}</div>`:isWed(w)?'':'<div class="sub" style="margin-top:10px">Timer not started yet</div>'}
