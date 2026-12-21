@@ -5319,6 +5319,7 @@ ${past?'<p class="intro">For events you have already completed. It is saved as C
 ${wpkField(d.package||'',!w)}
 ${past?'':`<div class="f"><span class="l">Status</span><select id="wst">${Object.entries(STG).map(([k,v])=>`<option value="${k}" ${(w?stg(w):'pending')===k?'selected':''}>${v}</option>`).join('')}</select></div>`}
 <div class="f"><span class="l">Client or couple names</span><input id="wc" placeholder="Tinsay &amp; Joe" value="${esc(d.couple)}"></div>
+${w&&wed&&wed.id===id?`<div class="f"><span class="l">Client’s WhatsApp number</span><input id="wcp" type="tel" maxlength="30" placeholder="07…" value="${esc(wed.bill.client_phone||'')}"></div>`:''}
 <div class="f"><span class="l">Event date</span><input id="wd" type="date" value="${d.wedding_date||''}"></div>
 <div class="f"><span class="l">Location</span><input id="wt" placeholder="London" value="${esc(d.city||'')}"></div>
 <div class="f"><span class="l">Services</span><input id="ws" placeholder="Photo + Video" value="${esc(d.services||'')}"></div>
@@ -5331,13 +5332,14 @@ async function saveW(){
   const o={couple,wedding_date:$('#wd').value||null,city:$('#wt').value.trim()||null,services:$('#ws').value.trim()||null,event_type:$('#we').value};
   const wp=wpkRead();o.package=wp.name;
   if($('#wst')&&STG[$('#wst').value])o.stage=$('#wst').value;
+  const cph=$('#wcp')?$('#wcp').value.trim():null; // client's WhatsApp number, kept with the invoice details
   const id=ui.modal.id,past=ui.modal.past,sqlMsg=e=>/column|schema/i.test(e.message)?'Run the events SQL in Supabase first, then refresh.':'Could not save: '+e.message;
   if(id){
     const{error}=await sb.from('weddings').update(o).eq('id',id);
     if(error)return toast(sqlMsg(error));
     closeM();
     const was=wed&&wed.id===id?wed:weds.find(x=>x.id===id),chg=was&&(was.package||'')!==o.package,has=wed&&wed.id===id?wed.bill.price!=null:was&&B(was).price!=null;
-    if(wed&&wed.id===id){Object.assign(wed,o);if(chg&&wp.bill&&!has)await setB(wp.bill);if(!secsFor(wed).some(x=>SK[x]===ui.sec))ui.sec='overview';render();notifyFamily()}
+    if(wed&&wed.id===id){Object.assign(wed,o);const nb={...(chg&&wp.bill&&!has?wp.bill:{}),...(cph!=null&&cph!==(wed.bill.client_phone||'')?{client_phone:cph}:{})};if(Object.keys(nb).length)await setB(nb);if(!secsFor(wed).some(x=>SK[x]===ui.sec))ui.sec='overview';render();notifyFamily()}
     else{if(chg&&wp.bill&&!has)await sb.from('event_billing').upsert({wedding_id:id,...wp.bill});loadDash()}
     if(chg&&wp.bill&&has)toast('Package changed. The price on the Payments tab was left as it is.');
     return;
